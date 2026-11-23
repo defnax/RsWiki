@@ -90,6 +90,8 @@ private slots:
 	void myWikisContextMenu(const QPoint &point);
 	void markCurrentWikiRead();
 	void overviewLinkActivated(const QString &link);
+	void noticeLinkActivated(const QString &link);
+	void dismissNotice();
 
 	/* Home */
 	void listTabChanged();
@@ -134,7 +136,14 @@ private:
 	const RsWikiCollection *findCollection(const RsGxsGroupId &groupId) const;
 	const RsWikiSnapshot *findPage(const RsGxsGroupId &groupId, const RsGxsMessageId &origId) const;
 	bool isFollowed(const RsWikiCollection &collection) const;
+	/* one of our identities is the wiki's creator or a moderator: peers
+	 * accept pages and page versions from it */
 	bool canModerate(const RsGxsGroupId &groupId) const;
+	bool isAcceptedPublisher(const RsGxsGroupId &groupId, const RsGxsId &id) const;
+	/* edit proposals newer than the current version of the page / wiki */
+	int pendingEditCount(const RsWikiSnapshot &page) const;
+	int pendingEditCount(const RsGxsGroupId &groupId) const;
+	int reviewCount() const;
 	int unreadCount(const RsGxsGroupId &groupId) const;
 	/* unread comments and edit proposals of a page (GXS child messages) */
 	uint32_t unreadChildCount(const RsWikiSnapshot &page) const;
@@ -158,6 +167,9 @@ private:
 	void fillPageTree();
 	void fillOverview();
 	void updatePageActions();
+	/* "You are now a moderator of ..." and "N edits to review" on Home */
+	void updateModeratorNotices();
+	void updateNotice();
 
 	/* navigation */
 	void openSpace(const RsGxsGroupId &groupId, bool showOverviewPage);
@@ -197,6 +209,10 @@ private:
 	std::map<RsGxsGroupId, std::vector<RsWikiSnapshot>> mPages;   /* latest version of each page */
 	std::set<RsGxsId> mOwnIds;
 	std::set<RsGxsGroupId> mModeratedGroups;
+	std::map<RsGxsGroupId, RsGxsId> mPublisherIds;   /* identity to publish with, per moderated wiki */
+	std::map<RsGxsGroupId, std::map<RsGxsMessageId, std::vector<rstime_t>>> mProposalTimes;
+	QStringList mRoleNotices;
+	int mDismissedReviewCount;
 	std::map<RsGxsGroupId, std::map<RsGxsMessageId, uint32_t>> mUnreadChildren;
 	QPointer<UserNotify> mUserNotify;
 	QStringList mFavorites;

@@ -60,6 +60,9 @@ void 	setParentPage(const RsGxsMessageId &parentPageId);
 /* Opens the edit history pane */
 void 	showHistory();
 
+/* Preselects the identity to sign with (one that peers accept) */
+void 	setPublisherId(const RsGxsId &publisherId);
+
 private slots:
 
 void 	cancelEdit();
@@ -117,6 +120,13 @@ void 	resetEditorState();
         bool mHistoryLoaded;
         bool mHistoryMergeMode;
         bool mOldHistoryEnabled;
+
+        /* fills the identity box: preferred, else the last used identity */
+        void loadIdentities(const RsGxsId &preferred);
+        /* friends accept pages and page versions only from the wiki's
+         * creator, its moderators and (for versions) the page's author */
+        bool canPublishWith(const RsGxsId &id);
+        RsGxsId originalPageAuthor();
 
         bool mRepublishMode;
         bool mDirectPublish;

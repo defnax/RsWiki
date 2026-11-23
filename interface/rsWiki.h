@@ -193,6 +193,13 @@ public:
 	 */
 	virtual bool getPageEdits(const RsGxsGroupId& grpId, const RsGxsMessageId& pageThreadId,
 	                          std::vector<RsWikiSnapshot>& edits) = 0;
+
+	/**
+	 * @brief Publish times of all edit proposals of a wiki, per page (the
+	 * page's original message id). Meta data only, so it is cheap. Blocking API.
+	 */
+	virtual bool getEditProposalTimes(const RsGxsGroupId& grpId,
+	                                  std::map<RsGxsMessageId, std::vector<rstime_t>>& proposalTimes) = 0;
 	
 	/**
 	 * @brief Set message read status. Blocking API.

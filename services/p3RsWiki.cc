@@ -48,10 +48,13 @@ RsServiceInfo p3Wiki::getServiceInfo()
 
 uint32_t p3Wiki::wikiAuthenPolicy()
 {
+	/* Every message is signed by its author's identity. Who may publish pages
+	 * and page versions is decided by the moderator list (acceptNewMessage),
+	 * not by the wiki's publish key: that key stays on the admin's node, so
+	 * moderators elsewhere could not sign with it. */
 	uint32_t policy = 0;
-	uint8_t flag = GXS_SERV::MSG_AUTHEN_ROOT_PUBLISH_SIGN | GXS_SERV::MSG_AUTHEN_CHILD_AUTHOR_SIGN;
+	uint8_t flag = GXS_SERV::MSG_AUTHEN_ROOT_AUTHOR_SIGN | GXS_SERV::MSG_AUTHEN_CHILD_AUTHOR_SIGN;
 	RsGenExchange::setAuthenPolicyFlag(flag, policy, RsGenExchange::PUBLIC_GRP_BITS);
-	flag |= GXS_SERV::MSG_AUTHEN_CHILD_PUBLISH_SIGN;
 	RsGenExchange::setAuthenPolicyFlag(flag, policy, RsGenExchange::RESTRICTED_GRP_BITS);
 	RsGenExchange::setAuthenPolicyFlag(flag, policy, RsGenExchange::PRIVATE_GRP_BITS);
 	flag = 0;
@@ -528,6 +531,24 @@ bool p3Wiki::getRelatedSnapshots(const RsGxsGrpMsgIdPair& msgId, std::vector<RsW
 	return getRelatedSnapshots(token, snapshots);
 }
 
+bool p3Wiki::getEditProposalTimes(const RsGxsGroupId& grpId,
+                                  std::map<RsGxsMessageId, std::vector<rstime_t>>& proposalTimes)
+{
+	proposalTimes.clear();
+
+	std::vector<RsMsgMetaData> metas;
+	if (!getGroupMsgMeta(grpId, metas))
+		return false;
+
+	for (const RsMsgMetaData& meta : metas)
+	{
+		/* proposals are snapshots below a page; comments have their own flag */
+		if (!meta.mParentId.isNull() && (meta.mMsgFlags & FLAG_MSG_TYPE_WIKI_SNAPSHOT))
+			proposalTimes[meta.mThreadId].push_back(meta.mPublishTs);
+	}
+	return true;
+}
+
 bool p3Wiki::getPageEdits(const RsGxsGroupId& grpId, const RsGxsMessageId& pageThreadId,
                           std::vector<RsWikiSnapshot>& edits)
 {
@@ -571,9 +592,21 @@ bool p3Wiki::acceptNewMessage(const RsGxsMsgMetaData *msgMeta, uint32_t /*size*/
 	if (!msgMeta)
 		return false;
 
-	/* pages, edit proposals and comments */
-	if (msgMeta->mOrigMsgId.isNull() || msgMeta->mOrigMsgId == msgMeta->mMsgId)
+	/* edit proposals and comments: anyone who can post in the wiki */
+	if (!msgMeta->mParentId.isNull())
 		return true;
+
+	/* a new page: from the wiki's creator or a moderator */
+	if (msgMeta->mOrigMsgId.isNull() || msgMeta->mOrigMsgId == msgMeta->mMsgId)
+	{
+		if (storedIsModerator(msgMeta->mGroupId, msgMeta->mAuthorId, msgMeta->mPublishTs))
+			return true;
+
+		std::cerr << "p3Wiki: Rejecting page " << msgMeta->mMsgId
+		          << " in group " << msgMeta->mGroupId << " by " << msgMeta->mAuthorId
+		          << ": not the wiki creator nor a moderator." << std::endl;
+		return false;
+	}
 
 	/* A new version of a page: from the page's author or a moderator.
 	 *

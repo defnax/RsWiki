@@ -25,6 +25,7 @@
 #include <QFile>
 #include <QHeaderView>
 #include <QMenu>
+#include <QMetaObject>
 #include <QMessageBox>
 #include <QPointer>
 #include <QShowEvent>
@@ -49,6 +50,7 @@
 #include "WikiUserNotify.h"
 
 #include "gui/settings/rsharesettings.h"
+#include "gui/MainWindow.h"
 #include "util/HandleRichText.h"
 #include "gui/markdown/RsMarkdown.h"
 
@@ -233,6 +235,20 @@ public:
 	}
 };
 
+/* Same rule as p3Wiki::storedIsModerator(): peers accept pages and page
+ * versions from the wiki's creator and its active moderators */
+bool collectionAccepts(const RsWikiCollection &c, const RsGxsId &id)
+{
+	if (id.isNull())
+		return false;
+	if (c.mMeta.mAuthorId == id)
+		return true;
+
+	auto it = c.mModeratorTerminationDates.find(id);
+	return it != c.mModeratorTerminationDates.end()
+	       && (it->second == 0 || time(nullptr) < it->second);
+}
+
 void setBold(QTreeWidgetItem *item, int column, bool bold)
 {
 	QFont f = item->font(column);
@@ -257,6 +273,7 @@ WikiDialog::WikiDialog(QWidget *parent)
 	, mInitialLoadDone(false)
 	, mLoading(false)
 	, mApplyingSkin(false)
+	, mDismissedReviewCount(0)
 {
 	/* Invoke the Qt Designer generated object setup routine */
 	ui.setupUi(this);
@@ -289,8 +306,10 @@ WikiDialog::WikiDialog(QWidget *parent)
 	ui.pageSplitter->setStretchFactor(0, 3);
 	ui.pageSplitter->setStretchFactor(1, 1);
 
-	ui.commentIdChooser->loadIds(IDCHOOSER_ID_REQUIRED, RsGxsId());
+	ui.commentIdChooser->loadIds(IDCHOOSER_ID_REQUIRED, lastWikiIdentity());
 	ui.emptyListLabel->hide();
+	ui.noticeFrame->hide();
+	ui.pendingEditsFrame->hide();
 
 	/* Menus filled when they open */
 	mSpaceMenu = new QMenu(this);
@@ -386,6 +405,11 @@ WikiDialog::WikiDialog(QWidget *parent)
 	connect(ui.favoriteButton, &QToolButton::toggled, this, &WikiDialog::favoriteToggled);
 	connect(ui.commentsToggleButton, &QToolButton::toggled, this, &WikiDialog::commentsToggled);
 	connect(ui.postCommentButton, &QPushButton::clicked, this, &WikiDialog::postComment);
+	connect(ui.reviewEditsButton, &QPushButton::clicked, this, &WikiDialog::showPageHistory);
+
+	/* Home notices */
+	connect(ui.noticeLabel, &QLabel::linkActivated, this, &WikiDialog::noticeLinkActivated);
+	connect(ui.noticeCloseButton, &QToolButton::clicked, this, &WikiDialog::dismissNotice);
 
 	processSettings(true);
 
@@ -563,13 +587,17 @@ void WikiDialog::reloadAll()
 	 * cleared at shutdown, so background work keeps its own copy. */
 	RsWiki *wiki = rsWiki;
 
+	const RsGxsId lastId = lastWikiIdentity();
+
 	QPointer<WikiDialog> self(this);
-	RsThread::async([self, this, wiki]()
+	RsThread::async([self, this, wiki, lastId]()
 	{
 		std::vector<RsWikiCollection> collections;
 		std::map<RsGxsGroupId, std::vector<RsWikiSnapshot>> pages;
 		std::set<RsGxsId> ownIds;
 		std::set<RsGxsGroupId> moderated;
+		std::map<RsGxsGroupId, RsGxsId> publisherIds;
+		std::map<RsGxsGroupId, std::map<RsGxsMessageId, std::vector<rstime_t>>> proposalTimes;
 		std::map<RsGxsGroupId, std::map<RsGxsMessageId, uint32_t>> unreadChildren;
 
 		/* returns false when there is no wiki at all */
@@ -581,6 +609,24 @@ void WikiDialog::reloadAll()
 
 		for (const RsWikiCollection &c : collections)
 		{
+			/* Moderator role of each wiki, also of wikis we do not follow
+			 * (to tell about it); the last used identity is preferred */
+			if (ownIds.count(lastId) && collectionAccepts(c, lastId))
+				publisherIds[c.mMeta.mGroupId] = lastId;
+			else
+			{
+				for (const RsGxsId &ownId : ownIds)
+				{
+					if (collectionAccepts(c, ownId))
+					{
+						publisherIds[c.mMeta.mGroupId] = ownId;
+						break;
+					}
+				}
+			}
+			if (publisherIds.count(c.mMeta.mGroupId))
+				moderated.insert(c.mMeta.mGroupId);
+
 			const uint32_t flags = c.mMeta.mSubscribeFlags;
 			if (!IS_GROUP_SUBSCRIBED(flags) && !IS_GROUP_ADMIN(flags))
 				continue;
@@ -614,16 +660,12 @@ void WikiDialog::reloadAll()
 			/* comments and edit proposals count as unread in GXS too */
 			wiki->getUnreadChildCounts(groupId, unreadChildren[groupId]);
 
-			/* Pages and their new versions are root messages, which this
-			 * service signs with the wiki's publish key: only nodes holding
-			 * it (the admin, or friends it was shared with) can publish them.
-			 * Moderators without it can only send edit proposals. */
-			if (IS_GROUP_ADMIN(flags) || IS_GROUP_PUBLISHER(flags))
-				moderated.insert(groupId);
+			/* edit proposals, to show which pages wait for a review */
+			wiki->getEditProposalTimes(groupId, proposalTimes[groupId]);
 		}
 
 		RsQThreadUtils::postToObject(
-			[self, this, collections, pages, ownIds, moderated, unreadChildren]()
+			[self, this, collections, pages, ownIds, moderated, publisherIds, proposalTimes, unreadChildren]()
 			{
 				if (!self)
 					return;   /* closed meanwhile */
@@ -633,7 +675,10 @@ void WikiDialog::reloadAll()
 				mPages = pages;
 				mOwnIds = ownIds;
 				mModeratedGroups = moderated;
+				mPublisherIds = publisherIds;
+				mProposalTimes = proposalTimes;
 				mUnreadChildren = unreadChildren;
+				updateModeratorNotices();
 				refreshAll();
 			}, qApp);
 	});
@@ -680,6 +725,141 @@ bool WikiDialog::isFollowed(const RsWikiCollection &collection) const
 bool WikiDialog::canModerate(const RsGxsGroupId &groupId) const
 {
 	return mModeratedGroups.count(groupId) > 0;
+}
+
+bool WikiDialog::isAcceptedPublisher(const RsGxsGroupId &groupId, const RsGxsId &id) const
+{
+	const RsWikiCollection *c = findCollection(groupId);
+	return c && mOwnIds.count(id) && collectionAccepts(*c, id);
+}
+
+int WikiDialog::pendingEditCount(const RsWikiSnapshot &page) const
+{
+	auto groupIt = mProposalTimes.find(page.mMeta.mGroupId);
+	if (groupIt == mProposalTimes.end())
+		return 0;
+	auto pageIt = groupIt->second.find(pageOrigId(page));
+	if (pageIt == groupIt->second.end())
+		return 0;
+
+	/* proposals made after the current version: older ones were merged,
+	 * or replaced by a newer version of the page */
+	return int(std::count_if(pageIt->second.begin(), pageIt->second.end(),
+		[&page](rstime_t ts) { return ts > page.mMeta.mPublishTs; }));
+}
+
+int WikiDialog::pendingEditCount(const RsGxsGroupId &groupId) const
+{
+	auto it = mPages.find(groupId);
+	if (it == mPages.end())
+		return 0;
+
+	int count = 0;
+	for (const RsWikiSnapshot &page : it->second)
+		count += pendingEditCount(page);
+	return count;
+}
+
+int WikiDialog::reviewCount() const
+{
+	int count = 0;
+	for (const RsGxsGroupId &groupId : mModeratedGroups)
+		count += pendingEditCount(groupId);
+	return count;
+}
+
+void WikiDialog::updateModeratorNotices()
+{
+	/* the wikis we moderate on another node than the admin's */
+	QStringList now;
+	for (const RsGxsGroupId &groupId : mModeratedGroups)
+	{
+		const RsWikiCollection *c = findCollection(groupId);
+		if (c && !IS_GROUP_ADMIN(c->mMeta.mSubscribeFlags))
+			now << QString::fromStdString(groupId.toStdString());
+	}
+	now.sort();
+
+	Settings->beginGroup(SETTINGS_GROUP);
+	const bool known = Settings->contains("ModeratorOf");
+	const QStringList before = Settings->value("ModeratorOf").toStringList();
+	Settings->setValue("ModeratorOf", now);
+	Settings->endGroup();
+
+	if (!known)
+		return;   /* first run: nothing to compare with */
+
+	auto link = [this](const QString &id)
+	{
+		const RsWikiCollection *c = findCollection(RsGxsGroupId(id.toStdString()));
+		const QString name = c ? toQ(c->mMeta.mGroupName) : id;
+		return QString("<a href=\"wiki:%1\">%2</a>").arg(id, name.toHtmlEscaped());
+	};
+
+	QStringList messages;
+	for (const QString &id : now)
+	{
+		if (before.contains(id))
+			continue;
+		mRoleNotices << tr("You are now a moderator of %1: you can create pages and publish edits there.").arg(link(id));
+		const RsWikiCollection *c = findCollection(RsGxsGroupId(id.toStdString()));
+		messages << tr("You are now a moderator of %1.").arg(c ? toQ(c->mMeta.mGroupName) : id);
+	}
+	for (const QString &id : before)
+	{
+		if (now.contains(id) || !findCollection(RsGxsGroupId(id.toStdString())))
+			continue;
+		mRoleNotices << tr("You are no longer a moderator of %1.").arg(link(id));
+	}
+
+	if (!messages.isEmpty())
+	{
+		/* displaySystrayMsg() is a private slot of MainWindow: reach it
+		 * through the meta object (no-op if a version lacks it) */
+		if (MainWindow *main = MainWindow::getInstance())
+			QMetaObject::invokeMethod(main, "displaySystrayMsg", Qt::QueuedConnection,
+			                          Q_ARG(QString, tr("RsWiki")),
+			                          Q_ARG(QString, messages.join("\n")));
+	}
+}
+
+void WikiDialog::updateNotice()
+{
+	QStringList lines = mRoleNotices;
+
+	const int review = reviewCount();
+	if (review == 0)
+		mDismissedReviewCount = 0;
+	else if (review != mDismissedReviewCount)
+	{
+		QStringList wikis;
+		for (const RsGxsGroupId &groupId : mModeratedGroups)
+		{
+			const int count = pendingEditCount(groupId);
+			const RsWikiCollection *c = findCollection(groupId);
+			if (count > 0 && c)
+				wikis << QString("<a href=\"wiki:%1\">%2</a> (%3)")
+					.arg(QString::fromStdString(groupId.toStdString()),
+					     toQ(c->mMeta.mGroupName).toHtmlEscaped()).arg(count);
+		}
+		lines << tr("%n edit proposal(s) waiting for your review: %1", "", review).arg(wikis.join(", "));
+	}
+
+	ui.noticeLabel->setText(lines.join("<br/>"));
+	ui.noticeFrame->setVisible(!lines.isEmpty());
+}
+
+void WikiDialog::dismissNotice()
+{
+	mRoleNotices.clear();
+	mDismissedReviewCount = reviewCount();   /* shown again when more arrive */
+	updateNotice();
+}
+
+void WikiDialog::noticeLinkActivated(const QString &link)
+{
+	if (link.startsWith("wiki:"))
+		openSpaceFromId(link.mid(5));
 }
 
 int WikiDialog::unreadCount(const RsGxsGroupId &groupId) const
@@ -767,6 +947,7 @@ void WikiDialog::setFavorite(const RsGxsGroupId &groupId, const RsGxsMessageId &
 
 void WikiDialog::refreshAll()
 {
+	updateNotice();
 	fillMyWikis();
 	fillSpaceCards();
 	fillPageList();
@@ -815,16 +996,30 @@ void WikiDialog::fillMyWikis()
 		const QString name = toQ(c->mMeta.mGroupName);
 		const int unread = unreadCount(c->mMeta.mGroupId);
 
-		QListWidgetItem *item = new QListWidgetItem(QIcon(wikiAvatar(name, id, 22)),
-			unread > 0 ? QString("%1  (%2)").arg(name).arg(unread) : name);
+		/* edits to review, for the wikis we moderate */
+		const int review = canModerate(c->mMeta.mGroupId) ? pendingEditCount(c->mMeta.mGroupId) : 0;
+
+		QString text = unread > 0 ? QString("%1  (%2)").arg(name).arg(unread) : name;
+		if (review > 0)
+			text += QString::fromUtf8("  \u270E%1").arg(review);
+
+		QListWidgetItem *item = new QListWidgetItem(QIcon(wikiAvatar(name, id, 22)), text);
 		item->setData(ROLE_GROUP, id);
+
+		QStringList tips;
 		if (unread > 0)
 		{
 			QFont f = item->font();
 			f.setBold(true);
 			item->setFont(f);
-			item->setToolTip(tr("%n unread page(s)", "", unread));
+			tips << tr("%n unread page(s)", "", unread);
 		}
+		if (review > 0)
+			tips << tr("%n edit proposal(s) waiting for your review", "", review);
+		if (canModerate(c->mMeta.mGroupId))
+			tips << tr("You are a moderator of this wiki");
+		if (!tips.isEmpty())
+			item->setToolTip(tips.join("\n"));
 		ui.myWikisList->addItem(item);
 	}
 }
@@ -878,11 +1073,17 @@ QTreeWidgetItem *WikiDialog::makePageListItem(const RsWikiSnapshot &page) const
 	const QString groupIdStr = QString::fromStdString(groupId.toStdString());
 
 	SortItem *item = new SortItem;
-	item->setIcon(0, QIcon(":/rswiki/images/page.svg"));
 	item->setText(0, toQ(page.mMeta.mMsgName));
 	setBold(item, 0, pageHasUnread(page));
+	QStringList tips;
 	if (const uint32_t children = unreadChildCount(page))
-		item->setToolTip(0, tr("%n new comment(s) or edit proposal(s)", "", int(children)));
+		tips << tr("%n new comment(s) or edit proposal(s)", "", int(children));
+	const int pending = pendingEditCount(page);
+	if (pending > 0)
+		tips << tr("%n edit proposal(s) waiting for review", "", pending);
+	item->setIcon(0, QIcon(pending > 0 ? ":/rswiki/images/edit.svg" : ":/rswiki/images/page.svg"));
+	if (!tips.isEmpty())
+		item->setToolTip(0, tips.join("\n"));
 
 	const RsWikiCollection *c = findCollection(groupId);
 	item->setText(1, c ? toQ(c->mMeta.mGroupName).toUpper() : QString());
@@ -1048,7 +1249,7 @@ void WikiDialog::fillSpaceSidebar()
 	ui.spaceSwitchButton->setIcon(QIcon(wikiAvatar(name, id, 26)));
 
 	const bool mod = canModerate(mCurrentGroupId);
-	const QString noRight = tr("Only the wiki's administrator (or a friend it shared the publish key with) can create pages.");
+	const QString noRight = tr("Only the wiki's creator and its moderators can create pages.");
 	for (QWidget *w : { static_cast<QWidget*>(ui.newPageButton), static_cast<QWidget*>(ui.addPageButton),
 	                    static_cast<QWidget*>(ui.overviewNewPageButton) })
 	{
@@ -1097,6 +1298,12 @@ void WikiDialog::fillPageTree()
 		setBold(item, 0, pageHasUnread(*p));
 		setItemPage(item, mCurrentGroupId, origId);
 		item->setData(0, ROLE_TAGS, parseTags(p->mHashTags));
+		if (const int pending = pendingEditCount(*p))
+		{
+			item->setIcon(0, QIcon(":/rswiki/images/edit.svg"));
+			item->setToolTip(0, toQ(p->mMeta.mMsgName) + "\n"
+				+ tr("%n edit proposal(s) waiting for review", "", pending));
+		}
 		items[origId] = item;
 		parents[origId] = p->mParentPageId;
 	}
@@ -1229,6 +1436,11 @@ void WikiDialog::fillOverview()
 			SortItem *item = new SortItem;
 			item->setText(0, toQ(page.mMeta.mMsgName));
 			setBold(item, 0, pageHasUnread(page));
+			if (const int pending = pendingEditCount(page))
+			{
+				item->setIcon(0, QIcon(":/rswiki/images/edit.svg"));
+				item->setToolTip(0, tr("%n edit proposal(s) waiting for review", "", pending));
+			}
 			item->setText(1, authorName(page.mMeta.mAuthorId));
 			item->setText(2, friendlyTime(page.mMeta.mPublishTs));
 			item->setData(2, ROLE_SORT, qlonglong(page.mMeta.mPublishTs));
@@ -1523,6 +1735,20 @@ void WikiDialog::updatePageActions()
 
 	ui.composerFrame->setEnabled(followed);
 	ui.commentEdit->setPlaceholderText(followed ? tr("Write a comment…") : tr("Subscribe to this wiki to comment."));
+
+	/* edit proposals waiting for a review */
+	const RsWikiSnapshot *page = findPage(mCurrentGroupId, mCurrentPageOrigId);
+	const int pending = page ? pendingEditCount(*page) : 0;
+	ui.pendingEditsFrame->setVisible(followed && pending > 0);
+	if (page && pending > 0)
+	{
+		RsGxsId publisherId;
+		const bool canPublish = directPublishId(*page, publisherId);
+		ui.pendingEditsLabel->setText(canPublish
+			? tr("%n edit proposal(s) waiting for your review.", "", pending)
+			: tr("%n edit proposal(s) waiting for a moderator's review.", "", pending));
+		ui.reviewEditsButton->setText(canPublish ? tr("Review edits") : tr("Show edits"));
+	}
 }
 
 /*********************************************************************************
@@ -1627,7 +1853,10 @@ void WikiDialog::startNewPage(const RsGxsMessageId &parentOrigId)
 	if (!canModerate(mCurrentGroupId))
 	{
 		QMessageBox::information(this, tr("New page"),
-			tr("Only the wiki's administrator (or a friend it shared the publish key with) can create pages."));
+			tr("Only the wiki's creator and its moderators can create pages.\n\n"
+			   "The administrator adds moderators in the wiki settings. On the administrator's "
+			   "own node, add one of your identities there too: friends accept pages only "
+			   "from these identities."));
 		return;
 	}
 
@@ -1637,6 +1866,9 @@ void WikiDialog::startNewPage(const RsGxsMessageId &parentOrigId)
 	mEditDialog->setupData(mCurrentGroupId, RsGxsMessageId());
 	mEditDialog->setNewPage();
 	mEditDialog->setParentPage(parentOrigId);
+	auto publisherIt = mPublisherIds.find(mCurrentGroupId);
+	if (publisherIt != mPublisherIds.end())
+		mEditDialog->setPublisherId(publisherIt->second);
 	mEditDialog->show();
 	mEditDialog->raise();
 	mEditDialog->activateWindow();
@@ -1668,34 +1900,33 @@ void WikiDialog::openEditor(bool history)
 
 bool WikiDialog::directPublishId(const RsWikiSnapshot &page, RsGxsId &publisherId) const
 {
-	const RsWikiCollection *c = findCollection(page.mMeta.mGroupId);
-	if (!c || !canModerate(page.mMeta.mGroupId))   /* no publish key */
-		return false;
+	const RsGxsGroupId &groupId = page.mMeta.mGroupId;
 
 	/* Same rules as p3Wiki::acceptNewMessage(), so peers accept the version:
-	 * the original author of the page, ... */
-	if (page.mMeta.mMsgId == pageOrigId(page) && mOwnIds.count(page.mMeta.mAuthorId))
+	 * the original author of the page (known while the page has only one
+	 * version), the wiki's creator or an active moderator. */
+	const bool original = page.mMeta.mMsgId == pageOrigId(page);
+	auto accepted = [&](const RsGxsId &id)
+	{
+		return mOwnIds.count(id) && ((original && id == page.mMeta.mAuthorId) || isAcceptedPublisher(groupId, id));
+	};
+
+	const RsGxsId last = lastWikiIdentity();
+	if (accepted(last))
+	{
+		publisherId = last;
+		return true;
+	}
+	if (original && accepted(page.mMeta.mAuthorId))
 	{
 		publisherId = page.mMeta.mAuthorId;
 		return true;
 	}
-
-	/* ... the identity that created the wiki, ... */
-	if (!c->mMeta.mAuthorId.isNull() && mOwnIds.count(c->mMeta.mAuthorId))
+	auto it = mPublisherIds.find(groupId);
+	if (it != mPublisherIds.end())
 	{
-		publisherId = c->mMeta.mAuthorId;
+		publisherId = it->second;
 		return true;
-	}
-
-	/* ... or an active moderator */
-	const rstime_t now = time(nullptr);
-	for (const auto &entry : c->mModeratorTerminationDates)
-	{
-		if (mOwnIds.count(entry.first) && (entry.second == 0 || now < entry.second))
-		{
-			publisherId = entry.first;
-			return true;
-		}
 	}
 	return false;
 }
@@ -1880,6 +2111,7 @@ void WikiDialog::postComment()
 	{
 	case GxsIdChooser::KnowId:
 	case GxsIdChooser::UnKnowId:
+		setLastWikiIdentity(authorId);
 		break;
 	default:
 		QMessageBox::warning(this, tr("Post comment"), tr("Please choose an identity to post with."));

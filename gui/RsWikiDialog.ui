@@ -57,7 +57,10 @@ QToolButton[tab=&quot;true&quot;]:checked { border-bottom: 2px solid; }
 #commentTextLabel, #commentEdit, #noCommentsLabel, #postAsLabel { font-size: 10pt; }
 #composerFrame { border: 1px solid palette(mid); border-radius: 8px; }
 #commentEdit { border: none; }
-QPushButton[primary=&quot;true&quot;], QPushButton[secondary=&quot;true&quot;] { font-size: 10pt; padding: 5px 14px; }</string>
+QPushButton[primary=&quot;true&quot;], QPushButton[secondary=&quot;true&quot;] { font-size: 10pt; padding: 5px 14px; }
+#pendingEditsFrame, #noticeFrame { border: 1px solid palette(mid); border-radius: 8px; }
+#pendingEditsLabel, #noticeLabel { font-size: 10pt; }
+#noticeCloseButton { border: none; padding: 2px 6px; }</string>
   </property>
   <layout class="QHBoxLayout" name="mainLayout">
    <property name="spacing">
@@ -618,7 +621,7 @@ QPushButton[primary=&quot;true&quot;], QPushButton[secondary=&quot;true&quot;] {
            <height>16777215</height>
           </size>
          </property>
-         <layout class="QVBoxLayout" name="homeColumnLayout" stretch="0,0,0,0,0,0,0,0,1,0,0">
+         <layout class="QVBoxLayout" name="homeColumnLayout" stretch="0,0,0,0,0,0,0,0,0,1,0,0">
           <property name="spacing">
            <number>16</number>
           </property>
@@ -634,6 +637,59 @@ QPushButton[primary=&quot;true&quot;], QPushButton[secondary=&quot;true&quot;] {
           <property name="bottomMargin">
            <number>20</number>
           </property>
+          <item>
+           <widget class="QFrame" name="noticeFrame">
+            <property name="frameShape">
+             <enum>QFrame::StyledPanel</enum>
+            </property>
+            <layout class="QHBoxLayout" name="noticeLayout">
+             <property name="spacing">
+              <number>8</number>
+             </property>
+             <property name="leftMargin">
+              <number>12</number>
+             </property>
+             <property name="topMargin">
+              <number>8</number>
+             </property>
+             <property name="rightMargin">
+              <number>6</number>
+             </property>
+             <property name="bottomMargin">
+              <number>8</number>
+             </property>
+             <item>
+              <widget class="QLabel" name="noticeLabel">
+               <property name="sizePolicy">
+                <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
+                 <horstretch>1</horstretch>
+                 <verstretch>0</verstretch>
+                </sizepolicy>
+               </property>
+               <property name="textFormat">
+                <enum>Qt::RichText</enum>
+               </property>
+               <property name="wordWrap">
+                <bool>true</bool>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QToolButton" name="noticeCloseButton">
+               <property name="toolTip">
+                <string>Dismiss</string>
+               </property>
+               <property name="text">
+                <string notr="true">✕</string>
+               </property>
+               <property name="autoRaise">
+                <bool>true</bool>
+               </property>
+              </widget>
+             </item>
+            </layout>
+           </widget>
+          </item>
           <item>
            <widget class="QLabel" name="welcomeLabel">
             <property name="sizePolicy">
@@ -1553,7 +1609,7 @@ QPushButton[primary=&quot;true&quot;], QPushButton[secondary=&quot;true&quot;] {
           <bool>false</bool>
          </property>
          <widget class="QWidget" name="articleWidget">
-          <layout class="QVBoxLayout" name="articleLayout" stretch="0,0,0,1">
+          <layout class="QVBoxLayout" name="articleLayout" stretch="0,0,0,0,1">
            <property name="spacing">
             <number>8</number>
            </property>
@@ -1626,6 +1682,72 @@ QPushButton[primary=&quot;true&quot;], QPushButton[secondary=&quot;true&quot;] {
              <property name="wordWrap">
               <bool>true</bool>
              </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QFrame" name="pendingEditsFrame">
+             <property name="frameShape">
+              <enum>QFrame::StyledPanel</enum>
+             </property>
+             <layout class="QHBoxLayout" name="pendingEditsLayout">
+              <property name="spacing">
+               <number>8</number>
+              </property>
+              <property name="leftMargin">
+               <number>10</number>
+              </property>
+              <property name="topMargin">
+               <number>6</number>
+              </property>
+              <property name="rightMargin">
+               <number>6</number>
+              </property>
+              <property name="bottomMargin">
+               <number>6</number>
+              </property>
+              <item>
+               <widget class="QLabel" name="pendingEditsIconLabel">
+                <property name="minimumSize">
+                 <size>
+                  <width>16</width>
+                  <height>16</height>
+                 </size>
+                </property>
+                <property name="maximumSize">
+                 <size>
+                  <width>16</width>
+                  <height>16</height>
+                 </size>
+                </property>
+                <property name="pixmap">
+                 <pixmap resource="RsWiki_images.qrc">:/rswiki/images/edit.svg</pixmap>
+                </property>
+                <property name="scaledContents">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QLabel" name="pendingEditsLabel">
+                <property name="sizePolicy">
+                 <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
+                  <horstretch>1</horstretch>
+                  <verstretch>0</verstretch>
+                 </sizepolicy>
+                </property>
+                <property name="wordWrap">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QPushButton" name="reviewEditsButton">
+                <property name="text">
+                 <string>Review edits</string>
+                </property>
+               </widget>
+              </item>
+             </layout>
             </widget>
            </item>
            <item>

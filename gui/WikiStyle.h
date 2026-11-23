@@ -34,6 +34,9 @@
 #include <QUrl>
 #include <QWidget>
 
+#include <retroshare/rsgxsifacetypes.h>
+#include "gui/settings/rsharesettings.h"
+
 #include <ctime>
 
 /* Small look helpers shared by the RsWiki widgets. Layouts live in the .ui
@@ -150,6 +153,25 @@ inline QString friendlyTime(time_t t)
 	if (dt.date() == today.addDays(-1))
 		return QObject::tr("Yesterday, %1").arg(time);
 	return QLocale().toString(dt.date(), QLocale::ShortFormat);
+}
+
+/* The identity last used to write a page, an edit or a comment: the
+ * identity boxes start with it */
+inline RsGxsId lastWikiIdentity()
+{
+	Settings->beginGroup("RsWikiDialog");
+	const QString id = Settings->value("LastIdentity").toString();
+	Settings->endGroup();
+	return id.isEmpty() ? RsGxsId() : RsGxsId(id.toStdString());
+}
+
+inline void setLastWikiIdentity(const RsGxsId &id)
+{
+	if (id.isNull())
+		return;
+	Settings->beginGroup("RsWikiDialog");
+	Settings->setValue("LastIdentity", QString::fromStdString(id.toStdString()));
+	Settings->endGroup();
 }
 
 } // namespace rswiki

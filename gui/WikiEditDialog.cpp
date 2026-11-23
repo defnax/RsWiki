@@ -583,9 +583,53 @@ void WikiEditDialog::setNewPage()
 	setWindowTitle(tr("Create New Wiki Page"));
 
 	/* A page needs an author: edits by others are checked against it */
-	ui.comboBox_IdChooser->loadIds(IDCHOOSER_ID_REQUIRED, RsGxsId());
+	loadIdentities(RsGxsId());
 
 	textReset();
+}
+
+void WikiEditDialog::setPublisherId(const RsGxsId &publisherId)
+{
+	loadIdentities(publisherId);
+}
+
+bool WikiEditDialog::canPublishWith(const RsGxsId &id)
+{
+	if (id.isNull() || !rsWiki)
+		return false;
+
+	/* the wiki's creator or an active moderator (read from the local store,
+	 * the same check friends run when the page arrives) */
+	if (rsWiki->isActiveModerator(mWikiCollection.mMeta.mGroupId, id, time(nullptr)))
+		return true;
+
+	/* a new version of a page: also from the page's author */
+	return !mNewPage && id == originalPageAuthor();
+}
+
+RsGxsId WikiEditDialog::originalPageAuthor()
+{
+	const RsGxsMessageId origId = mRepublishOrigId.isNull() ? mThreadMsgIdPair.second : mRepublishOrigId;
+	if (origId.isNull())
+		return RsGxsId();
+
+	/* the first version is in the history list once it is loaded */
+	if (QTreeWidgetItem *item = findHistoryItem(origId))
+	{
+		const QString author = item->data(WET_COL_AUTHORID, WET_ROLE_AUTHORID).toString();
+		if (!author.isEmpty())
+			return RsGxsId(author.toStdString());
+	}
+
+	RsWikiSnapshot first;
+	if (rsWiki && rsWiki->getSnapshot(RsGxsGrpMsgIdPair(mWikiCollection.mMeta.mGroupId, origId), first))
+		return first.mMeta.mAuthorId;
+	return RsGxsId();
+}
+
+void WikiEditDialog::loadIdentities(const RsGxsId &preferred)
+{
+	ui.comboBox_IdChooser->loadIds(IDCHOOSER_ID_REQUIRED, preferred.isNull() ? lastWikiIdentity() : preferred);
 }
 
 
@@ -598,7 +642,7 @@ void WikiEditDialog::setDirectPublish(const RsGxsMessageId &origMsgId, const RsG
 	mDirectBaseMsgId = currentMsgId;
 	ui.postButton->setText(tr("Publish"));
 	ui.postButton->setToolTip(tr("Publish a new version of the page"));
-	ui.comboBox_IdChooser->loadIds(IDCHOOSER_ID_REQUIRED, publisherId);
+	loadIdentities(publisherId);
 	/* enabled once the page is loaded and changed (textReset/textChanged) */
 	ui.postButton->setEnabled(false);
 }
@@ -613,7 +657,7 @@ void WikiEditDialog::setRepublishMode(RsGxsMessageId &origMsgId, const RsGxsId &
 	/* enabled by textReset() once the page is loaded */
 	ui.postButton->setEnabled(!mWikiSnapshot.mMeta.mMsgId.isNull());
 	/* peers accept new versions from the page author and moderators only */
-	ui.comboBox_IdChooser->loadIds(IDCHOOSER_ID_REQUIRED, publisherId);
+	loadIdentities(publisherId);
 }
 
 
@@ -658,6 +702,34 @@ void WikiEditDialog::submitEdit()
 			QMessageBox::warning(this, tr("Wiki page"), tr("Please choose an identity to sign the page with."));
 			return;
 	}//switch (ui.comboBox_IdChooser->getChosenId(authorId))
+
+	/* A page or page version from an identity friends do not accept would
+	 * only be seen here: their nodes reject it (p3Wiki::acceptNewMessage) */
+	if ((mNewPage || mRepublishMode) && !canPublishWith(authorId))
+	{
+		if (mNewPage)
+		{
+			QMessageBox::warning(this, tr("Wiki page"),
+				tr("This identity cannot create pages in this wiki: friends accept new pages "
+				   "only from the wiki's creator and its moderators.\n\n"
+				   "Choose another identity, or ask the administrator to add this one as moderator."));
+			return;
+		}
+
+		const int answer = QMessageBox::question(this, tr("Wiki page"),
+			tr("This identity cannot publish this page: friends accept new versions only from "
+			   "the page's author, the wiki's creator and its moderators.\n\n"
+			   "Send your change as an edit proposal instead?"),
+			QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+		if (answer != QMessageBox::Yes)
+			return;
+
+		/* a proposal below the version shown in the editor */
+		mRepublishMode = false;
+		mDirectPublish = false;
+	}
+
+	setLastWikiIdentity(authorId);
 
 	if (mNewPage) {
 		mWikiSnapshot.mMeta.mGroupId = mWikiCollection.mMeta.mGroupId;
@@ -784,7 +856,7 @@ void WikiEditDialog::setupData(const RsGxsGroupId &groupId, const RsGxsMessageId
 	setWindowTitle(tr("Edit Wiki Page"));
 
         /* fill in the available OwnIds for signing */
-        ui.comboBox_IdChooser->loadIds(IDCHOOSER_ID_REQUIRED, RsGxsId());
+        loadIdentities(RsGxsId());
 
 }
 

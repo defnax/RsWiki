@@ -32,14 +32,20 @@ The plugin owns the whole service:
 - Tags on pages (comma separated in the editor), shown under the title;
   clicking a tag lists every page with it
 - Full edit history for every page
-- Pages and new versions are signed with the wiki's publish key, so only the
-  admin's node (or a friend it shared the key with) publishes them; there Edit
-  publishes directly, signed by the page author, the wiki creator or a
-  moderator. Everyone else's change is saved as an edit proposal
+- New pages come from the wiki's creator identity and its moderators; new
+  versions of a page also from the page's author. Each node checks this
+  against the moderator list, not the wiki's publish key, so moderators work
+  from their own nodes. On the admin's node, an identity that is neither the
+  creator nor a moderator must be added as moderator to publish
+- Edit publishes directly when you may; everyone else's change is saved as
+  an edit proposal
 - Proposals are listed under their version in the edit history, where a
   moderator can publish one, merge several, or restore an older version
-- New versions by others are checked against the page author and the
-  moderator list; versions from anyone else are rejected
+- Pages with proposals newer than their current version show an edit icon,
+  a "waiting for review" bar, and a count next to the wiki in My wikis;
+  Home lists the wikis you moderate that have edits to review
+- You get a notice (Home and tray) when you are made a moderator or removed
+- The identity boxes start with the identity you used last
 - All pages and edits are signed with a GXS identity
 
 ### Reading and finding

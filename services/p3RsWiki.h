@@ -73,6 +73,8 @@ public:
 	virtual bool getRelatedSnapshots(const RsGxsGrpMsgIdPair& msgId, std::vector<RsWikiSnapshot>& snapshots) override;
 	virtual bool getPageEdits(const RsGxsGroupId& grpId, const RsGxsMessageId& pageThreadId,
 	                          std::vector<RsWikiSnapshot>& edits) override;
+	virtual bool getEditProposalTimes(const RsGxsGroupId& grpId,
+	                                  std::map<RsGxsMessageId, std::vector<rstime_t>>& proposalTimes) override;
 	virtual bool setMessageReadStatus(const RsGxsGrpMsgIdPair& msgId, bool read) override;
 
 	/* Moderator management */
