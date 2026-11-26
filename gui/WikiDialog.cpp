@@ -406,6 +406,7 @@ WikiDialog::WikiDialog(QWidget *parent)
 	connect(ui.commentsToggleButton, &QToolButton::toggled, this, &WikiDialog::commentsToggled);
 	connect(ui.postCommentButton, &QPushButton::clicked, this, &WikiDialog::postComment);
 	connect(ui.reviewEditsButton, &QPushButton::clicked, this, &WikiDialog::showPageHistory);
+	connect(ui.dismissEditsButton, &QPushButton::clicked, this, &WikiDialog::dismissPendingEdits);
 
 	/* Home notices */
 	connect(ui.noticeLabel, &QLabel::linkActivated, this, &WikiDialog::noticeLinkActivated);
@@ -547,6 +548,7 @@ void WikiDialog::processSettings(bool load)
 	if (load)
 	{
 		mFavorites = Settings->value("Favorites").toStringList();
+		mReviewedUntil = Settings->value("ReviewedEdits").toMap();
 		ui.pageSplitter->restoreState(Settings->value("PageSplitter").toByteArray());
 		const bool showComments = Settings->value("ShowComments", true).toBool();
 		ui.commentsToggleButton->setChecked(showComments);
@@ -742,10 +744,42 @@ int WikiDialog::pendingEditCount(const RsWikiSnapshot &page) const
 	if (pageIt == groupIt->second.end())
 		return 0;
 
-	/* proposals made after the current version: older ones were merged,
-	 * or replaced by a newer version of the page */
+	/* proposals made after the current version (older ones were merged, or
+	 * replaced by a newer version of the page) and after the last
+	 * "Mark as reviewed" on this node */
+	const qlonglong reviewed = mReviewedUntil.value(favoriteKey(page.mMeta.mGroupId, pageOrigId(page))).toLongLong();
+	const qlonglong since = qMax(qlonglong(page.mMeta.mPublishTs), reviewed);
 	return int(std::count_if(pageIt->second.begin(), pageIt->second.end(),
-		[&page](rstime_t ts) { return ts > page.mMeta.mPublishTs; }));
+		[since](rstime_t ts) { return qlonglong(ts) > since; }));
+}
+
+int WikiDialog::reviewEditCount(const RsWikiSnapshot &page) const
+{
+	RsGxsId publisherId;
+	return directPublishId(page, publisherId) ? pendingEditCount(page) : 0;
+}
+
+void WikiDialog::dismissPendingEdits()
+{
+	const RsWikiSnapshot *page = findPage(mCurrentGroupId, mCurrentPageOrigId);
+	if (!page)
+		return;
+
+	auto groupIt = mProposalTimes.find(mCurrentGroupId);
+	if (groupIt == mProposalTimes.end())
+		return;
+	auto pageIt = groupIt->second.find(mCurrentPageOrigId);
+	if (pageIt == groupIt->second.end() || pageIt->second.empty())
+		return;
+
+	const rstime_t newest = *std::max_element(pageIt->second.begin(), pageIt->second.end());
+	mReviewedUntil[favoriteKey(mCurrentGroupId, mCurrentPageOrigId)] = qlonglong(newest);
+
+	Settings->beginGroup(SETTINGS_GROUP);
+	Settings->setValue("ReviewedEdits", mReviewedUntil);
+	Settings->endGroup();
+
+	refreshAll();
 }
 
 int WikiDialog::pendingEditCount(const RsGxsGroupId &groupId) const
@@ -756,7 +790,7 @@ int WikiDialog::pendingEditCount(const RsGxsGroupId &groupId) const
 
 	int count = 0;
 	for (const RsWikiSnapshot &page : it->second)
-		count += pendingEditCount(page);
+		count += reviewEditCount(page);
 	return count;
 }
 
@@ -1078,7 +1112,7 @@ QTreeWidgetItem *WikiDialog::makePageListItem(const RsWikiSnapshot &page) const
 	QStringList tips;
 	if (const uint32_t children = unreadChildCount(page))
 		tips << tr("%n new comment(s) or edit proposal(s)", "", int(children));
-	const int pending = pendingEditCount(page);
+	const int pending = reviewEditCount(page);
 	if (pending > 0)
 		tips << tr("%n edit proposal(s) waiting for review", "", pending);
 	item->setIcon(0, QIcon(pending > 0 ? ":/rswiki/images/edit.svg" : ":/rswiki/images/page.svg"));
@@ -1298,7 +1332,7 @@ void WikiDialog::fillPageTree()
 		setBold(item, 0, pageHasUnread(*p));
 		setItemPage(item, mCurrentGroupId, origId);
 		item->setData(0, ROLE_TAGS, parseTags(p->mHashTags));
-		if (const int pending = pendingEditCount(*p))
+		if (const int pending = reviewEditCount(*p))
 		{
 			item->setIcon(0, QIcon(":/rswiki/images/edit.svg"));
 			item->setToolTip(0, toQ(p->mMeta.mMsgName) + "\n"
@@ -1436,7 +1470,7 @@ void WikiDialog::fillOverview()
 			SortItem *item = new SortItem;
 			item->setText(0, toQ(page.mMeta.mMsgName));
 			setBold(item, 0, pageHasUnread(page));
-			if (const int pending = pendingEditCount(page))
+			if (const int pending = reviewEditCount(page))
 			{
 				item->setIcon(0, QIcon(":/rswiki/images/edit.svg"));
 				item->setToolTip(0, tr("%n edit proposal(s) waiting for review", "", pending));
@@ -1748,6 +1782,7 @@ void WikiDialog::updatePageActions()
 			? tr("%n edit proposal(s) waiting for your review.", "", pending)
 			: tr("%n edit proposal(s) waiting for a moderator's review.", "", pending));
 		ui.reviewEditsButton->setText(canPublish ? tr("Review edits") : tr("Show edits"));
+		ui.dismissEditsButton->setText(canPublish ? tr("Mark as reviewed") : tr("Hide"));
 	}
 }
 
@@ -1888,8 +1923,13 @@ void WikiDialog::openEditor(bool history)
 	/* The page author and moderators publish versions directly, everyone
 	 * else sends edit proposals (children of the page thread). */
 	RsGxsId publisherId;
-	if (directPublishId(*page, publisherId))
+	const bool canPublish = directPublishId(*page, publisherId);
+	if (canPublish)
 		mEditDialog->setDirectPublish(mCurrentPageOrigId, page->mMeta.mMsgId, publisherId);
+
+	/* merging and restoring old versions only make sense when you can
+	 * publish the result */
+	mEditDialog->setModeratorTools(canPublish || canModerate(mCurrentGroupId));
 
 	if (history)
 		mEditDialog->showHistory();

@@ -63,6 +63,10 @@ void 	showHistory();
 /* Preselects the identity to sign with (one that peers accept) */
 void 	setPublisherId(const RsGxsId &publisherId);
 
+/* Shows the merge / old version tools of the history: only for those who
+ * may publish versions (wiki creator, moderators, the page's author) */
+void 	setModeratorTools(bool enabled);
+
 private slots:
 
 void 	cancelEdit();

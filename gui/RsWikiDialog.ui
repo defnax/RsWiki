@@ -1747,6 +1747,16 @@ QPushButton[primary=&quot;true&quot;], QPushButton[secondary=&quot;true&quot;] {
                 </property>
                </widget>
               </item>
+              <item>
+               <widget class="QPushButton" name="dismissEditsButton">
+                <property name="toolTip">
+                 <string>Hide these proposals until new ones arrive (only on this node)</string>
+                </property>
+                <property name="text">
+                 <string>Mark as reviewed</string>
+                </property>
+               </widget>
+              </item>
              </layout>
             </widget>
            </item>

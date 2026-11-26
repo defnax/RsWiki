@@ -26,6 +26,7 @@
 #include <memory>
 
 #include <QPointer>
+#include <QVariantMap>
 #include <set>
 #include <vector>
 
@@ -92,6 +93,7 @@ private slots:
 	void overviewLinkActivated(const QString &link);
 	void noticeLinkActivated(const QString &link);
 	void dismissNotice();
+	void dismissPendingEdits();
 
 	/* Home */
 	void listTabChanged();
@@ -140,8 +142,11 @@ private:
 	 * accept pages and page versions from it */
 	bool canModerate(const RsGxsGroupId &groupId) const;
 	bool isAcceptedPublisher(const RsGxsGroupId &groupId, const RsGxsId &id) const;
-	/* edit proposals newer than the current version of the page / wiki */
+	/* edit proposals newer than the current version of the page and not
+	 * marked as reviewed here */
 	int pendingEditCount(const RsWikiSnapshot &page) const;
+	/* the same, but only where we can publish (review) them */
+	int reviewEditCount(const RsWikiSnapshot &page) const;
 	int pendingEditCount(const RsGxsGroupId &groupId) const;
 	int reviewCount() const;
 	int unreadCount(const RsGxsGroupId &groupId) const;
@@ -212,6 +217,7 @@ private:
 	std::map<RsGxsGroupId, RsGxsId> mPublisherIds;   /* identity to publish with, per moderated wiki */
 	std::map<RsGxsGroupId, std::map<RsGxsMessageId, std::vector<rstime_t>>> mProposalTimes;
 	QStringList mRoleNotices;
+	QVariantMap mReviewedUntil;   /* page key -> proposals up to this time are reviewed */
 	int mDismissedReviewCount;
 	std::map<RsGxsGroupId, std::map<RsGxsMessageId, uint32_t>> mUnreadChildren;
 	QPointer<UserNotify> mUserNotify;

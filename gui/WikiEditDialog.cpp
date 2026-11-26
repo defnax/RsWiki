@@ -111,6 +111,7 @@ WikiEditDialog::WikiEditDialog(QWidget *parent)
 	ui.checkBox_OldHistory->setChecked(false);
 	mOldHistoryEnabled = false;
 	ui.groupBox_History->hide();
+	setModeratorTools(false);
 	detailsToggle();
 	updateMergeButtonState();
 }
@@ -588,6 +589,23 @@ void WikiEditDialog::setNewPage()
 	textReset();
 }
 
+void WikiEditDialog::setModeratorTools(bool enabled)
+{
+	if (!enabled)
+	{
+		/* leave merge mode and the old versions before hiding their switches */
+		ui.checkBox_Merge->setChecked(false);
+		ui.checkBox_OldHistory->setChecked(false);
+		mHistoryMergeMode = false;
+		mOldHistoryEnabled = false;
+		updateHistoryStatus();
+	}
+
+	ui.checkBox_OldHistory->setVisible(enabled);
+	ui.checkBox_Merge->setVisible(enabled);
+	ui.pushButton_Merge->setVisible(enabled);
+}
+
 void WikiEditDialog::setPublisherId(const RsGxsId &publisherId)
 {
 	loadIdentities(publisherId);
@@ -839,6 +857,7 @@ void WikiEditDialog::setupData(const RsGxsGroupId &groupId, const RsGxsMessageId
 	mDirectBaseMsgId.clear();
 	ui.postButton->setText(tr("Submit"));
 	ui.postButton->setToolTip(tr("Send the change as an edit proposal"));
+	setModeratorTools(false);   /* WikiDialog enables them for moderators */
 	mHistoryLoaded = false;
     if (!groupId.isNull())
 	{
