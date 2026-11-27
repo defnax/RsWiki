@@ -27,6 +27,7 @@
 #ifndef RSWIKI_MARKDOWNTEXTEDIT_H
 #define RSWIKI_MARKDOWNTEXTEDIT_H
 
+#include <QHash>
 #include <QKeySequence>
 #include <QPlainTextEdit>
 #include <QTextCursor>
@@ -77,6 +78,19 @@ public:
 	/** Insert a Markdown snippet at cursor, on its own line(s) when block = true */
 	void insertMarkdown(const QString &markdown, bool block = false);
 
+	/**
+	 * Embedded images are shown shortened, so the text stays editable:
+	 *     ![screen](<data:image/jpeg;base64,/9j/4AAQSkZJRgAB…#1>)
+	 * The editor keeps the full data and puts it back in markdown(), when
+	 * copying and when dragging text out.
+	 */
+	QString markdown() const;
+	void setMarkdown(const QString &markdown);
+	/** shortens the embedded images of a text inserted into the editor */
+	QString compactImages(const QString &markdown);
+	/** puts the full image data back into a text taken from the editor */
+	QString expandImages(const QString &text) const;
+
 public slots:
 	void pasteRetroShareLinks();
 	void pasteOwnCertificateLink();
@@ -86,6 +100,7 @@ public slots:
 protected:
 	bool canInsertFromMimeData(const QMimeData *source) const override;
 	void insertFromMimeData(const QMimeData *source) override;
+	QMimeData *createMimeDataFromSelection() const override;
 	void contextMenuEvent(QContextMenuEvent *event) override;
 	void keyPressEvent(QKeyEvent *event) override;
 
@@ -94,6 +109,8 @@ private:
 
 	int mMaxImageBytes;
 	MarkdownSyntaxHighlighter *mHighlighter;
+	QHash<int, QString> mImages;   /* id -> full "data:image/...;base64,..." */
+	int mNextImageId;
 };
 
 /**

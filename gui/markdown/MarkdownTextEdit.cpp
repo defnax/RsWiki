@@ -47,6 +47,7 @@
 #include <QStackedWidget>
 #include <QTextBlock>
 #include <QTextBrowser>
+#include <QTextDocumentFragment>
 #include <QToolButton>
 #include <QUrl>
 #include <QVBoxLayout>
@@ -92,7 +93,7 @@ static bool isImageFile(const QString &path)
  ******************************************************************************/
 
 MarkdownPlainTextEdit::MarkdownPlainTextEdit(QWidget *parent)
-    : QPlainTextEdit(parent), mMaxImageBytes(MAX_ALLOWED_GXS_MESSAGE_SIZE - 200)
+    : QPlainTextEdit(parent), mMaxImageBytes(MAX_ALLOWED_GXS_MESSAGE_SIZE - 200), mNextImageId(1)
 {
 	setTabChangesFocus(false);
 	mHighlighter = new MarkdownSyntaxHighlighter(document());
@@ -118,10 +119,93 @@ void MarkdownPlainTextEdit::setTextColorQuotes(QVariant textColorQuotes)
 	mHighlighter->setTextColorQuotes(textColorQuotes);
 }
 
+/* An embedded image's data (only long ones: short ones can stay visible) */
+static const QRegularExpression &imageDataRe()
+{
+	static const QRegularExpression re(QStringLiteral("data:image/[A-Za-z0-9.+-]+;base64,[A-Za-z0-9+/=]{200,}"));
+	return re;
+}
+
+/* The shortened form: type, the first characters, "…#id" (… is not base64) */
+static const QRegularExpression &imageMarkRe()
+{
+	static const QRegularExpression re(QStringLiteral("data:image/[A-Za-z0-9.+-]+;base64,[A-Za-z0-9+/=]{0,64}\\x{2026}#(\\d+)"));
+	return re;
+}
+
+static const int IMAGE_MARK_PREVIEW_CHARS = 16;
+
+QString MarkdownPlainTextEdit::compactImages(const QString &markdown)
+{
+	QString result;
+	int last = 0;
+	QRegularExpressionMatchIterator it = imageDataRe().globalMatch(markdown);
+	while (it.hasNext()) {
+		const QRegularExpressionMatch match = it.next();
+		const QString data = match.captured(0);
+
+		int id = mImages.key(data, 0);
+		if (id == 0) {
+			id = mNextImageId++;
+			mImages.insert(id, data);
+		}
+
+		const int comma = data.indexOf(QLatin1Char(','));
+		result += markdown.mid(last, match.capturedStart() - last);
+		result += data.left(comma + 1 + IMAGE_MARK_PREVIEW_CHARS) + QChar(0x2026) + QLatin1Char('#') + QString::number(id);
+		last = match.capturedEnd();
+	}
+	if (last == 0)
+		return markdown;
+	result += markdown.mid(last);
+	return result;
+}
+
+QString MarkdownPlainTextEdit::expandImages(const QString &text) const
+{
+	QString result;
+	int last = 0;
+	QRegularExpressionMatchIterator it = imageMarkRe().globalMatch(text);
+	while (it.hasNext()) {
+		const QRegularExpressionMatch match = it.next();
+		const auto image = mImages.constFind(match.captured(1).toInt());
+		if (image == mImages.constEnd())
+			continue;   /* not ours (typed or pasted text): left as it is */
+
+		result += text.mid(last, match.capturedStart() - last);
+		result += image.value();
+		last = match.capturedEnd();
+	}
+	if (last == 0)
+		return text;
+	result += text.mid(last);
+	return result;
+}
+
+QString MarkdownPlainTextEdit::markdown() const
+{
+	return expandImages(toPlainText());
+}
+
+void MarkdownPlainTextEdit::setMarkdown(const QString &markdown)
+{
+	mImages.clear();
+	mNextImageId = 1;
+	setPlainText(compactImages(markdown));
+}
+
+QMimeData *MarkdownPlainTextEdit::createMimeDataFromSelection() const
+{
+	/* copy / drag the real Markdown, with the images */
+	QMimeData *mime = new QMimeData;
+	mime->setText(expandImages(textCursor().selection().toPlainText()));
+	return mime;
+}
+
 void MarkdownPlainTextEdit::insertMarkdown(const QString &markdown, bool block)
 {
 	QTextCursor cursor = textCursor();
-	QString text = markdown;
+	QString text = compactImages(markdown);
 
 	if (block) {
 		if (!cursor.atBlockStart())
@@ -229,7 +313,7 @@ void MarkdownPlainTextEdit::insertFromMimeData(const QMimeData *source)
 
 	if (source->hasText()) {
 		// Never keep rich text formatting: Markdown is plain text
-		insertPlainText(source->text());
+		insertPlainText(compactImages(source->text()));
 		return;
 	}
 
@@ -454,7 +538,7 @@ QToolButton *MarkdownTextEdit::addButton(const QString &icon, const QString &tex
 
 QString MarkdownTextEdit::toMarkdown() const
 {
-	return mEditor->toPlainText();
+	return mEditor->markdown();   /* with the full image data */
 }
 
 QString MarkdownTextEdit::toHtml() const
@@ -576,7 +660,7 @@ void MarkdownTextEdit::setText(const QString &text)
 
 void MarkdownTextEdit::setMarkdown(const QString &markdown)
 {
-	mEditor->setPlainText(markdown);
+	mEditor->setMarkdown(markdown);
 	if (isPreviewVisible())
 		updatePreview();
 }
@@ -595,7 +679,7 @@ void MarkdownTextEdit::insertMarkdown(const QString &markdown)
 void MarkdownTextEdit::insertPlainText(const QString &text)
 {
 	setPreviewVisible(false);
-	mEditor->insertPlainText(text);
+	mEditor->insertPlainText(mEditor->compactImages(text));
 }
 
 void MarkdownTextEdit::insertLink(const QString &text, const QString &url)
