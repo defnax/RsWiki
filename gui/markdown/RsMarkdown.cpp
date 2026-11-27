@@ -342,6 +342,42 @@ QString RsMarkdown::renderTaskLists(const QString& html)
 	return result;
 }
 
+/* Image alt text without Markdown syntax. Qt's Markdown importer inserts an
+ * image once for every piece of its alt text, and escapes (\_) or emphasis
+ * split it into pieces: "rs\_tor\_setup" showed the image five times. */
+static QString plainAltText(const QString &alt)
+{
+	static const QString special = QStringLiteral("\\`*_[]<>!#|~&");
+	QString result = alt;
+	for (QChar &c : result) {
+		if (special.contains(c))
+			c = QLatin1Char(' ');
+	}
+	return result.simplified();
+}
+
+#if !defined(RSWIKI_USE_CMARK)
+/* The same for images already written with such alt texts */
+static QString plainImageAltTexts(const QString &markdown)
+{
+	// linear: the alt text is short, the destination (base64) is not scanned
+	static const QRegularExpression altRe(QStringLiteral("!\\[([^\\]\\n]*)\\]\\("));
+
+	QString result;
+	result.reserve(markdown.size());
+	int last = 0;
+	QRegularExpressionMatchIterator it = altRe.globalMatch(markdown);
+	while (it.hasNext()) {
+		const QRegularExpressionMatch match = it.next();
+		result += markdown.mid(last, match.capturedStart(1) - last);
+		result += plainAltText(match.captured(1));
+		last = match.capturedEnd(1);
+	}
+	result += markdown.mid(last);
+	return result;
+}
+#endif
+
 /* Code background, like GitHub: a translucent gray readable on light and dark
  * themes (alpha 0..255). Qt has no padding for blocks, code blocks are put in
  * a one-cell table. Raw HTML is dropped by cmark, so <pre>/<code> only come
@@ -398,7 +434,7 @@ QString RsMarkdown::toHtml(const QString& markdown, bool hardBreaks, bool classi
 #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
 #if QT_CONFIG(textmarkdownreader)
 	QTextDocument doc;
-	doc.setMarkdown(source, QTextDocument::MarkdownFeatures(QTextDocument::MarkdownDialectCommonMark
+	doc.setMarkdown(plainImageAltTexts(source), QTextDocument::MarkdownFeatures(QTextDocument::MarkdownDialectCommonMark
 	                                                        | QTextDocument::MarkdownNoHTML));
 	return renderTaskLists(doc.toHtml());
 #define RS_MARKDOWN_RENDERED
@@ -485,7 +521,11 @@ QString RsMarkdown::makeLink(const QString& text, const QString& url)
 
 QString RsMarkdown::makeImage(const QString& source, const QString& alt)
 {
-	return QLatin1String("![") + escape(alt) + QLatin1String("](") + pointyDestination(source) + QLatin1Char(')');
+	/* no escapes in the alt text: see plainAltText() */
+	QString text = plainAltText(alt);
+	if (text.isEmpty())
+		text = QStringLiteral("image");
+	return QLatin1String("![") + text + QLatin1String("](") + pointyDestination(source) + QLatin1Char(')');
 }
 
 } // namespace rswiki
