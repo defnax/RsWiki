@@ -137,10 +137,21 @@ under *Options → Plugins*.
 RsWiki carries its own copy of RetroShare's Markdown editor and renderer
 (`gui/markdown`: `MarkdownTextEdit`, `MarkdownSyntaxHighlighter`, `RsMarkdown`,
 in namespace `rswiki`), so it builds against RetroShare versions that don't
-have them yet. Pages are rendered with Qt's Markdown parser (Qt >= 5.14) by
-default. For the same cmark-based rendering as RetroShare's posts, build with
-`qmake CONFIG+=rswiki_cmark` or `-DRSWIKI_USE_CMARK=ON` (needs libcmark:
-MSYS2 `mingw-w64-x86_64-cmark`, Debian/Ubuntu `libcmark-dev`).
+have them yet.
+
+Pages are rendered with cmark, like RetroShare's posts, when libcmark is
+installed; the build finds it on its own. Without it, Qt's own Markdown parser
+(Qt >= 5.14) is used. The build prints which one it uses.
+
+| System | Install cmark |
+|---|---|
+| MSYS2 | `pacman -S mingw-w64-ucrt-x86_64-cmark` (MINGW64: `mingw-w64-x86_64-cmark`) |
+| Debian / Ubuntu / Kali | `sudo apt install libcmark-dev` |
+| Arch Linux | `sudo pacman -S cmark` |
+| macOS | `brew install cmark` |
+
+To build without cmark although it is installed: `qmake CONFIG+=no_rswiki_cmark`
+(RetroShare's `CONFIG+=no_rs_gui_cmark` works too) or `-DRSWIKI_USE_CMARK=OFF`.
 
 ## Notes
 

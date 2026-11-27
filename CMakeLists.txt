@@ -137,19 +137,40 @@ target_link_libraries(RsWiki PRIVATE
 target_compile_definitions(RsWiki PRIVATE RS_NO_WARN_DEPRECATED)
 
 # Markdown rendering: RsWiki carries its own copy of RetroShare's Markdown
-# editor and renderer (gui/markdown). By default pages are rendered with Qt's
-# Markdown parser (Qt >= 5.14); turn this on for cmark, like RetroShare's posts.
-option(RSWIKI_USE_CMARK "Render wiki pages with libcmark" OFF)
+# editor and renderer (gui/markdown). Pages are rendered with cmark, like
+# RetroShare's posts, when libcmark is found, otherwise with Qt's own
+# Markdown parser (Qt >= 5.14):
+#   MSYS2:          pacman -S mingw-w64-ucrt-x86_64-cmark  (or mingw-w64-x86_64-cmark)
+#   Debian/Ubuntu:  sudo apt install libcmark-dev
+#   Arch Linux:     sudo pacman -S cmark
+#   macOS:          brew install cmark
+# -DRSWIKI_USE_CMARK=OFF never uses cmark.
+option(RSWIKI_USE_CMARK "Render wiki pages with libcmark when it is found" ON)
+set(RSWIKI_CMARK_FOUND OFF)
 if(RSWIKI_USE_CMARK)
-    find_path(CMARK_INCLUDE_DIR cmark.h)
-    find_library(CMARK_LIBRARY NAMES cmark libcmark)
-    if(NOT CMARK_INCLUDE_DIR OR NOT CMARK_LIBRARY)
-        message(FATAL_ERROR "RSWIKI_USE_CMARK is ON but libcmark was not found "
-            "(MSYS2: mingw-w64-x86_64-cmark, Debian/Ubuntu: libcmark-dev).")
+    find_package(PkgConfig QUIET)
+    if(PKG_CONFIG_FOUND)
+        pkg_check_modules(RSWIKI_CMARK QUIET IMPORTED_TARGET libcmark)
     endif()
+
+    if(RSWIKI_CMARK_FOUND)
+        target_link_libraries(RsWiki PRIVATE PkgConfig::RSWIKI_CMARK)
+    else()
+        find_path(CMARK_INCLUDE_DIR cmark.h HINTS /opt/homebrew/include /usr/local/include)
+        find_library(CMARK_LIBRARY NAMES cmark libcmark HINTS /opt/homebrew/lib /usr/local/lib)
+        if(CMARK_INCLUDE_DIR AND CMARK_LIBRARY)
+            set(RSWIKI_CMARK_FOUND ON)
+            target_include_directories(RsWiki PRIVATE "${CMARK_INCLUDE_DIR}")
+            target_link_libraries(RsWiki PRIVATE "${CMARK_LIBRARY}")
+        endif()
+    endif()
+endif()
+
+if(RSWIKI_CMARK_FOUND)
+    message(STATUS "RsWiki: rendering Markdown with cmark")
     target_compile_definitions(RsWiki PRIVATE RSWIKI_USE_CMARK)
-    target_include_directories(RsWiki PRIVATE "${CMARK_INCLUDE_DIR}")
-    target_link_libraries(RsWiki PRIVATE "${CMARK_LIBRARY}")
+else()
+    message(STATUS "RsWiki: cmark not found, rendering Markdown with Qt")
 endif()
 
 # Keep the library loaded when RetroShare dlclose()s it at shutdown (the

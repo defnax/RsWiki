@@ -59,18 +59,51 @@ greaterThan(QMAKE_GCC_MAJOR_VERSION, 14) {
 
 # Markdown rendering: RsWiki carries its own copy of RetroShare's Markdown
 # editor and renderer (gui/markdown), so it builds against RetroShare versions
-# without them. By default pages are rendered with Qt's Markdown parser
-# (Qt >= 5.14). For the same rendering as RetroShare's cmark-based posts:
-#     qmake CONFIG+=rswiki_cmark
-# (MSYS2: pacman -S mingw-w64-x86_64-cmark, Debian/Ubuntu: libcmark-dev)
-rswiki_cmark {
-	DEFINES *= RSWIKI_USE_CMARK
-	linux-*|freebsd-*|openbsd-* {
+# without them. Pages are rendered with cmark, like RetroShare's posts, when
+# libcmark is installed, otherwise with Qt's own Markdown parser (Qt >= 5.14):
+#   MSYS2:          pacman -S mingw-w64-ucrt-x86_64-cmark  (or mingw-w64-x86_64-cmark)
+#   Debian/Ubuntu:  sudo apt install libcmark-dev
+#   Arch Linux:     sudo pacman -S cmark
+#   macOS:          brew install cmark
+# CONFIG+=no_rswiki_cmark (or RetroShare's no_rs_gui_cmark) never uses cmark,
+# CONFIG+=rswiki_cmark always links it (-lcmark), even when not detected.
+!no_rswiki_cmark:!no_rs_gui_cmark:!rswiki_cmark {
+	# pkg-config: Linux, BSD, macOS
+	unix:!android {
 		CONFIG *= link_pkgconfig
+		packagesExist(libcmark): CONFIG *= rswiki_cmark rswiki_cmark_pkgconfig
+	}
+
+	# the header next to the toolchain (MSYS2 installs it beside Qt) ...
+	!rswiki_cmark:exists($$[QT_INSTALL_PREFIX]/include/cmark.h): CONFIG *= rswiki_cmark
+
+	# ... or Homebrew / a manual install
+	!rswiki_cmark {
+		for(prefix, $$list(/opt/homebrew /usr/local)) {
+			!rswiki_cmark:exists($$prefix/include/cmark.h) {
+				CONFIG *= rswiki_cmark
+				RSWIKI_CMARK_PREFIX = $$prefix
+			}
+		}
+	}
+}
+
+no_rswiki_cmark|no_rs_gui_cmark: CONFIG -= rswiki_cmark
+
+rswiki_cmark {
+	message("RsWiki: rendering Markdown with cmark")
+	DEFINES *= RSWIKI_USE_CMARK
+	rswiki_cmark_pkgconfig {
 		PKGCONFIG *= libcmark
 	} else {
+		!isEmpty(RSWIKI_CMARK_PREFIX) {
+			INCLUDEPATH *= $$RSWIKI_CMARK_PREFIX/include
+			LIBS *= -L$$RSWIKI_CMARK_PREFIX/lib
+		}
 		LIBS *= -lcmark
 	}
+} else {
+	message("RsWiki: cmark not found, rendering Markdown with Qt")
 }
 
 ################################### HEADERS & SOURCES #############################
