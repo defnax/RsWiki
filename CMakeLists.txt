@@ -32,6 +32,8 @@ set(RSWIKI_SOURCES
     gui/WikiGroupDialog.cpp
     gui/WikiModeratorChooserDialog.cpp
     gui/WikiUserNotify.cpp
+    gui/WikiMediaCache.cpp
+    gui/WikiMediaDialog.cpp
     gui/markdown/MarkdownTextEdit.cpp
     gui/markdown/MarkdownSyntaxHighlighter.cpp
     gui/markdown/RsMarkdown.cpp
@@ -50,6 +52,8 @@ set(RSWIKI_HEADERS
     gui/WikiGroupDialog.h
     gui/WikiModeratorChooserDialog.h
     gui/WikiUserNotify.h
+    gui/WikiMediaCache.h
+    gui/WikiMediaDialog.h
     gui/markdown/MarkdownTextEdit.h
     gui/markdown/MarkdownSyntaxHighlighter.h
     gui/markdown/RsMarkdown.h
@@ -62,6 +66,7 @@ set(RSWIKI_FORMS
     gui/RsWikiEditDialog.ui
     gui/RsWikiModeratorsWidget.ui
     gui/RsWikiModeratorChooserDialog.ui
+    gui/RsWikiMediaDialog.ui
 )
 
 set(RSWIKI_RESOURCES

@@ -28,6 +28,7 @@
 #define RSWIKI_MARKDOWNTEXTEDIT_H
 
 #include <QHash>
+#include <functional>
 #include <QKeySequence>
 #include <QPlainTextEdit>
 #include <QTextCursor>
@@ -75,6 +76,15 @@ public:
 	/** Embed image at cursor position. Returns false when it can't be encoded */
 	bool insertImage(const QImage &image);
 
+	/**
+	 * Turns an added image (pasted image, or image file) into the Markdown to
+	 * insert, instead of embedding it as data: URI. Empty result: embedded.
+	 */
+	typedef std::function<QString (const QImage &image, const QString &filePath, const QString &alt)> ImageHandler;
+	void setImageHandler(const ImageHandler &handler) { mImageHandler = handler; }
+	/** Markdown for an image through the handler, else embedded; empty on error */
+	QString imageMarkdown(const QImage &image, const QString &filePath, const QString &alt);
+
 	/** Insert a Markdown snippet at cursor, on its own line(s) when block = true */
 	void insertMarkdown(const QString &markdown, bool block = false);
 
@@ -110,6 +120,7 @@ private:
 	int mMaxImageBytes;
 	MarkdownSyntaxHighlighter *mHighlighter;
 	QHash<int, QString> mImages;   /* id -> full "data:image/...;base64,..." */
+	ImageHandler mImageHandler;
 	int mNextImageId;
 };
 
@@ -151,10 +162,16 @@ public:
 
 	/** Maximum message size (bytes, UTF-8). Default: GXS message limit */
 	void setMaxMessageSize(int bytes);
+	int maxMessageSize() const { return mMaxMessageSize; }
 	bool isTextSizeOk() const { return mTextSizeOk; }
 
 	/** RSHTML_FORMATTEXT_* flags used by preview (default: embed links) */
 	void setPreviewFlags(unsigned long flags) { mPreviewFlags = flags; }
+
+	/** see MarkdownPlainTextEdit::setImageHandler() */
+	void setImageHandler(const MarkdownPlainTextEdit::ImageHandler &handler);
+	/** applied to the Markdown before it is rendered in the preview */
+	void setPreviewFilter(const std::function<QString (const QString &markdown)> &filter) { mPreviewFilter = filter; }
 
 	/** Hide the insert image button when the dialog has its own */
 	void setImageButtonVisible(bool visible);
@@ -240,6 +257,7 @@ private:
 	bool mTextSizeOk;
 	unsigned long mPreviewFlags;
 	bool mHardBreaks;
+	std::function<QString (const QString &)> mPreviewFilter;
 
 	MessageFontSizeHandler mMessageFontSizeHandler;
 };

@@ -276,6 +276,32 @@ QPushButton[primary=&quot;true&quot;], QPushButton[secondary=&quot;true&quot;] {
            </widget>
           </item>
           <item>
+           <widget class="QToolButton" name="navMediaButton">
+            <property name="sizePolicy">
+             <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+              <horstretch>0</horstretch>
+              <verstretch>0</verstretch>
+             </sizepolicy>
+            </property>
+            <property name="toolTip">
+             <string>Images of wiki pages: shared folder, size limit and clean-up</string>
+            </property>
+            <property name="text">
+             <string>Images</string>
+            </property>
+            <property name="icon">
+             <iconset resource="RsWiki_images.qrc">
+              <normaloff>:/rswiki/images/image.svg</normaloff>:/rswiki/images/image.svg</iconset>
+            </property>
+            <property name="toolButtonStyle">
+             <enum>Qt::ToolButtonTextBesideIcon</enum>
+            </property>
+            <property name="nav" stdset="0">
+             <bool>true</bool>
+            </property>
+           </widget>
+          </item>
+          <item>
            <widget class="Line" name="sidebarHomeLine1">
             <property name="orientation">
              <enum>Qt::Horizontal</enum>

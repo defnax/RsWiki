@@ -218,20 +218,35 @@ void MarkdownPlainTextEdit::insertMarkdown(const QString &markdown, bool block)
 	ensureCursorVisible();
 }
 
+QString MarkdownPlainTextEdit::imageMarkdown(const QImage &image, const QString &filePath, const QString &alt)
+{
+	if (mImageHandler) {
+		const QString markdown = mImageHandler(image, filePath, alt);
+		if (!markdown.isEmpty())
+			return markdown;
+	}
+
+	QString imgHtml;
+	const bool ok = filePath.isEmpty()
+	        ? RsHtml::makeEmbeddedImage(image, imgHtml, MAX_EMBEDDED_IMAGE_PIXELS, mMaxImageBytes)
+	        : RsHtml::makeEmbeddedImage(filePath, imgHtml, MAX_EMBEDDED_IMAGE_PIXELS, mMaxImageBytes);
+	if (!ok)
+		return QString();
+
+	const QString source = embeddedImageSource(imgHtml);
+	return source.isEmpty() ? QString() : RsMarkdown::makeImage(source, alt);
+}
+
 bool MarkdownPlainTextEdit::insertImage(const QImage &image)
 {
 	if (image.isNull())
 		return false;
 
-	QString imgHtml;
-	if (!RsHtml::makeEmbeddedImage(image, imgHtml, MAX_EMBEDDED_IMAGE_PIXELS, mMaxImageBytes))
+	const QString markdown = imageMarkdown(image, QString(), tr("image"));
+	if (markdown.isEmpty())
 		return false;
 
-	const QString source = embeddedImageSource(imgHtml);
-	if (source.isEmpty())
-		return false;
-
-	insertMarkdown(RsMarkdown::makeImage(source, tr("image")), true);
+	insertMarkdown(markdown, true);
 	return true;
 }
 
@@ -289,13 +304,10 @@ void MarkdownPlainTextEdit::insertFromMimeData(const QMimeData *source)
 				if (!isImageFile(path))
 					continue;
 
-				QString imgHtml;
-				if (RsHtml::makeEmbeddedImage(path, imgHtml, MAX_EMBEDDED_IMAGE_PIXELS, mMaxImageBytes)) {
-					const QString src = embeddedImageSource(imgHtml);
-					if (!src.isEmpty()) {
-						insertMarkdown(RsMarkdown::makeImage(src, url.fileName()), true);
-						handled = true;
-					}
+				const QString markdown = imageMarkdown(QImage(), path, QFileInfo(path).completeBaseName());
+				if (!markdown.isEmpty()) {
+					insertMarkdown(markdown, true);
+					handled = true;
 				}
 			} else {
 				urls << url.toString();
@@ -543,7 +555,8 @@ QString MarkdownTextEdit::toMarkdown() const
 
 QString MarkdownTextEdit::toHtml() const
 {
-	return RsHtml().formatText(nullptr, RsMarkdown::toHtml(toMarkdown(), mHardBreaks), mPreviewFlags | RSHTML_FORMATTEXT_MARKDOWN);
+	const QString markdown = mPreviewFilter ? mPreviewFilter(toMarkdown()) : toMarkdown();
+	return RsHtml().formatText(nullptr, RsMarkdown::toHtml(markdown, mHardBreaks), mPreviewFlags | RSHTML_FORMATTEXT_MARKDOWN);
 }
 
 bool MarkdownTextEdit::isEmpty() const
@@ -707,17 +720,18 @@ void MarkdownTextEdit::insertImage()
 	                           "Pictures (*.png *.xpm *.jpg *.jpeg *.gif *.webp)", file))
 		return;
 
-	QString imgHtml;
-	if (!RsHtml::makeEmbeddedImage(file, imgHtml, MAX_EMBEDDED_IMAGE_PIXELS, mMaxMessageSize - 200))
-		return;
-
-	const QString source = embeddedImageSource(imgHtml);
-	if (source.isEmpty())
+	const QString markdown = mEditor->imageMarkdown(QImage(), file, QFileInfo(file).completeBaseName());
+	if (markdown.isEmpty())
 		return;
 
 	setPreviewVisible(false);
-	mEditor->insertMarkdown(RsMarkdown::makeImage(source, QFileInfo(file).completeBaseName()), true);
+	mEditor->insertMarkdown(markdown, true);
 	mEditor->setFocus();
+}
+
+void MarkdownTextEdit::setImageHandler(const MarkdownPlainTextEdit::ImageHandler &handler)
+{
+	mEditor->setImageHandler(handler);
 }
 
 void MarkdownTextEdit::setPreviewVisible(bool visible)
@@ -764,7 +778,8 @@ void MarkdownTextEdit::updatePreview()
 		return;
 	}
 
-	mPreview->setHtml(RsHtml().formatText(mPreview->document(), RsMarkdown::toHtml(markdown, mHardBreaks),
+	mPreview->setHtml(RsHtml().formatText(mPreview->document(),
+	                                      RsMarkdown::toHtml(mPreviewFilter ? mPreviewFilter(markdown) : markdown, mHardBreaks),
 	                                      mPreviewFlags | RSHTML_FORMATTEXT_MARKDOWN));
 }
 

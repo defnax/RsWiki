@@ -94,6 +94,9 @@ private slots:
 	void noticeLinkActivated(const QString &link);
 	void dismissNotice();
 	void dismissPendingEdits();
+	void openMediaSettings();
+	void mediaArrived(const QString &hash);
+	void toggleMirror(const RsGxsGroupId &groupId);
 
 	/* Home */
 	void listTabChanged();

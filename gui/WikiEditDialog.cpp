@@ -22,10 +22,12 @@
 #include <QMessageBox>
 #include <QApplication>
 #include <QPointer>
+#include <QTimer>
 #include <QTreeWidgetItemIterator>
 
 #include "gui/gxs/GxsIdTreeWidgetItem.h"
 #include "WikiEditDialog.h"
+#include "WikiMediaCache.h"
 #include "WikiStyle.h"
 #include "util/DateTime.h"
 #include "util/qtthreadsutils.h"
@@ -67,6 +69,24 @@ WikiEditDialog::WikiEditDialog(QWidget *parent)
 	connect(ui.pushButton_Cancel, SIGNAL( clicked() ), this, SLOT( cancelEdit() ) );
 	connect(ui.pushButton_Revert, SIGNAL( clicked() ), this, SLOT( revertEdit() ) );
 	connect(ui.postButton, SIGNAL( clicked() ), this, SLOT( submitEdit() ) );
+
+	/* Images go to the shared media cache: the page only gets a preview
+	 * linking to the file (pages are limited to about 199 KB) */
+	ui.textEdit->setImageHandler([this](const QImage &image, const QString &filePath, const QString &alt)
+	{
+		return WikiMediaCache::instance()->addImage(image, filePath, alt, mWikiCollection.mMeta.mGroupId);
+	});
+
+	/* over the size limit: smaller previews (after the current change) */
+	connect(ui.textEdit, &MarkdownTextEdit::textSizeOk, this, [this](bool ok)
+	{
+		if (!ok)
+			QTimer::singleShot(0, this, &WikiEditDialog::fitImagesToPage);
+	});
+	ui.textEdit->setPreviewFilter([this](const QString &markdown)
+	{
+		return WikiMediaCache::instance()->resolve(markdown, mWikiCollection.mMeta.mGroupId);
+	});
 	/* a renamed page or new tags are an edit too */
 	connect(ui.lineEdit_Page, &QLineEdit::textEdited, this, [this]() { textChanged(); });
 	connect(ui.lineEdit_Tags, &QLineEdit::textEdited, this, [this]() { textChanged(); });
@@ -93,6 +113,7 @@ WikiEditDialog::WikiEditDialog(QWidget *parent)
 	mRepublishMode = false;
 	mDirectPublish = false;
 	mPreviewMode = false;
+	mFittingImages = false;
 	mPageLoading = false;
 
 	mIgnoreTextChange = false;
@@ -543,11 +564,29 @@ void WikiEditDialog::setPreviousPage(const RsWikiSnapshot &page)
 	ui.lineEdit_Tags->setText(parseTags(mWikiSnapshot.mHashTags).join(", "));
 	mCurrentText = QString::fromUtf8(mWikiSnapshot.mPage.c_str());
 
+	/* Images embedded in the page (before the media cache) and big previews
+	 * are moved to the shared media folder, so the page fits its size limit
+	 * again. Publishing (or submitting) the page saves that. */
+	int converted = 0;
+	mCurrentText = WikiMediaCache::instance()->convertEmbeddedImages(mCurrentText, page.mMeta.mGroupId, &converted);
+	const QString fitted = WikiMediaCache::instance()->fitPreviews(mCurrentText, ui.textEdit->maxMessageSize());
+	if (fitted != mCurrentText)
+	{
+		mCurrentText = fitted;
+		++converted;
+	}
+
 	mIgnoreTextChange = true;
 	redrawPage();
 	mIgnoreTextChange = false;
 
 	textReset();
+
+	if (converted > 0)
+	{
+		textChanged();
+		ui.label_Status->setText(tr("Modified (%n image(s) moved to shared files)", "", converted));
+	}
 }
 
 
@@ -604,6 +643,21 @@ void WikiEditDialog::setModeratorTools(bool enabled)
 	ui.checkBox_OldHistory->setVisible(enabled);
 	ui.checkBox_Merge->setVisible(enabled);
 	ui.pushButton_Merge->setVisible(enabled);
+}
+
+void WikiEditDialog::fitImagesToPage()
+{
+	if (mFittingImages || mPreviewMode)
+		return;
+
+	const QString markdown = ui.textEdit->toMarkdown();
+	const QString fitted = WikiMediaCache::instance()->fitPreviews(markdown, ui.textEdit->maxMessageSize());
+	if (fitted == markdown)
+		return;   /* fits, or the previews cannot get smaller */
+
+	mFittingImages = true;
+	ui.textEdit->setMarkdown(fitted);
+	mFittingImages = false;
 }
 
 void WikiEditDialog::setPublisherId(const RsGxsId &publisherId)

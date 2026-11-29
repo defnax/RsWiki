@@ -132,6 +132,36 @@ or from the super-project with `-DRS_PLUGIN_RSWIKI=ON` (opt-in, off by default).
 Copy the resulting library into the RetroShare plugins directory and enable it
 under *Options → Plugins*.
 
+### Images
+
+A wiki page is one GXS message, limited to about 199 KB, which is not enough
+for many embedded images. So images are shared as files:
+
+- An image added to a page (toolbar, paste, drag and drop) is copied into the
+  media folder `<RetroShare account folder>/RsWiki/mediacache`, named after its
+  hash. The page only stores a small JPEG preview (up to 320×240, about
+  12 KB) that links to the file, so a page holds about 15 images: `[![alt](<data:image/jpeg;base64,…>)](<retroshare://file?…>)`.
+- The folder is shared automatically (anonymous download and search, not
+  browsable), so friends and the network can download the images from you.
+- When a page is opened, its missing images are downloaded into the same
+  folder, so every reader shares them too. The previews are replaced by the
+  full images as soon as they are there (shown up to 1200 px wide).
+- **Keep all images of this wiki** (wiki menu or My wikis context menu)
+  mirrors a wiki: every image of every page is downloaded and kept.
+- A clean-up runs a few minutes after start and every 6 hours (or with
+  **Images → Clean up now**):
+  - never removes your own images or those of mirrored wikis
+  - removes the images of wikis you no longer follow
+  - removes images not opened for some days (default 90), and the least used
+    ones while the folder is over its size limit (default 1 GB), but only when
+    a file search finds at least 2 other nodes that have them
+- **Images** in the home sidebar shows the folder, its size and these settings.
+
+Images embedded directly in older pages keep working. When such a page is
+opened in the editor, its embedded images (and big previews of earlier
+versions) are moved to the media folder; publishing the page saves that.
+Linked images larger than 25 MB are not downloaded automatically.
+
 ### Markdown
 
 RsWiki carries its own copy of RetroShare's Markdown editor and renderer

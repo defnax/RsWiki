@@ -118,6 +118,8 @@ SOURCES = RsWikiPlugin.cpp \
           gui/WikiGroupDialog.cpp \
           gui/WikiModeratorChooserDialog.cpp \
           gui/WikiUserNotify.cpp \
+          gui/WikiMediaCache.cpp \
+          gui/WikiMediaDialog.cpp \
           gui/markdown/MarkdownTextEdit.cpp \
           gui/markdown/MarkdownSyntaxHighlighter.cpp \
           gui/markdown/RsMarkdown.cpp
@@ -134,6 +136,8 @@ HEADERS = RsWikiPlugin.h \
           gui/WikiGroupDialog.h \
           gui/WikiModeratorChooserDialog.h \
           gui/WikiUserNotify.h \
+          gui/WikiMediaCache.h \
+          gui/WikiMediaDialog.h \
           gui/markdown/MarkdownTextEdit.h \
           gui/markdown/MarkdownSyntaxHighlighter.h \
           gui/markdown/RsMarkdown.h
@@ -143,6 +147,7 @@ FORMS += gui/RsWikiDialog.ui \
          gui/RsWikiCommentItem.ui \
          gui/RsWikiEditDialog.ui \
          gui/RsWikiModeratorsWidget.ui \
-         gui/RsWikiModeratorChooserDialog.ui
+         gui/RsWikiModeratorChooserDialog.ui \
+         gui/RsWikiMediaDialog.ui
 
 RESOURCES = gui/RsWiki_images.qrc

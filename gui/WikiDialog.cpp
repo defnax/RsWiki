@@ -28,6 +28,7 @@
 #include <QMetaObject>
 #include <QMessageBox>
 #include <QPointer>
+#include <QScrollBar>
 #include <QShowEvent>
 #include <QSignalBlocker>
 #include <QPainter>
@@ -45,6 +46,8 @@
 #include "WikiCommentItem.h"
 #include "WikiEditDialog.h"
 #include "WikiGroupDialog.h"
+#include "WikiMediaCache.h"
+#include "WikiMediaDialog.h"
 #include "WikiSpaceCard.h"
 #include "WikiStyle.h"
 #include "WikiUserNotify.h"
@@ -342,6 +345,12 @@ WikiDialog::WikiDialog(QWidget *parent)
 		a->setToolTip(tr("Moderators publish a new official version of the page"));
 		mMoreMenu->addAction(tr("Mark as unread"), this, SLOT(markCurrentPageUnread()));
 		mMoreMenu->addAction(tr("Mark wiki as read"), this, SLOT(markCurrentWikiRead()));
+		QAction *mirror = mMoreMenu->addAction(QIcon(":/rswiki/images/image.svg"), tr("Keep all images of this wiki"));
+		mirror->setCheckable(true);
+		mirror->setChecked(WikiMediaCache::instance()->isMirrored(mCurrentGroupId));
+		mirror->setToolTip(tr("Download every image of the wiki and keep them (mirror)"));
+		const RsGxsGroupId mirrorGroup = mCurrentGroupId;
+		connect(mirror, &QAction::triggered, this, [this, mirrorGroup]() { toggleMirror(mirrorGroup); });
 		mMoreMenu->addSeparator();
 		mMoreMenu->addAction(QIcon(":/rswiki/images/settings.svg"), tr("Wiki settings"), this, SLOT(openSpaceSettings()));
 	});
@@ -407,6 +416,10 @@ WikiDialog::WikiDialog(QWidget *parent)
 	connect(ui.postCommentButton, &QPushButton::clicked, this, &WikiDialog::postComment);
 	connect(ui.reviewEditsButton, &QPushButton::clicked, this, &WikiDialog::showPageHistory);
 	connect(ui.dismissEditsButton, &QPushButton::clicked, this, &WikiDialog::dismissPendingEdits);
+
+	/* Images of pages: shared media cache (also starts its clean-up) */
+	connect(ui.navMediaButton, &QToolButton::clicked, this, &WikiDialog::openMediaSettings);
+	connect(WikiMediaCache::instance(), &WikiMediaCache::mediaArrived, this, &WikiDialog::mediaArrived);
 
 	/* Home notices */
 	connect(ui.noticeLabel, &QLabel::linkActivated, this, &WikiDialog::noticeLinkActivated);
@@ -681,6 +694,24 @@ void WikiDialog::reloadAll()
 				mProposalTimes = proposalTimes;
 				mUnreadChildren = unreadChildren;
 				updateModeratorNotices();
+
+				/* images: the clean-up keeps those of followed wikis, and
+				 * mirrored wikis get every image */
+				std::set<RsGxsGroupId> followed;
+				for (const RsWikiCollection &c : mCollections)
+				{
+					if (isFollowed(c))
+						followed.insert(c.mMeta.mGroupId);
+				}
+				WikiMediaCache *media = WikiMediaCache::instance();
+				media->setFollowedGroups(followed);
+				for (const RsGxsGroupId &groupId : followed)
+				{
+					auto pagesIt = mPages.find(groupId);
+					if (pagesIt != mPages.end())
+						media->mirror(groupId, pagesIt->second);
+				}
+
 				refreshAll();
 			}, qApp);
 	});
@@ -1677,8 +1708,11 @@ void WikiDialog::renderPage(const RsWikiSnapshot &page)
 	/* render Markdown as HTML with cmark (standard line breaks for wiki pages),
 	 * then handle links, RetroShare links and embedded images as for posts */
 	const QString markdown = toQ(page.mPage);
+	/* full images that are here replace their previews, missing ones are
+	 * downloaded (mediaArrived() shows them) */
+	const QString shown = WikiMediaCache::instance()->resolve(markdown, page.mMeta.mGroupId);
 	ui.textBrowser->setHtml(RsHtml().formatText(ui.textBrowser->document(),
-	                                            RsMarkdown::toHtml(markdown, false),
+	                                            RsMarkdown::toHtml(shown, false),
 	                                            RSHTML_FORMATTEXT_EMBED_LINKS | RSHTML_FORMATTEXT_MARKDOWN));
 	setMarkdownSourceIfAvailable(ui.textBrowser, markdown, 0);
 
@@ -1971,6 +2005,39 @@ bool WikiDialog::directPublishId(const RsWikiSnapshot &page, RsGxsId &publisherI
 	return false;
 }
 
+void WikiDialog::openMediaSettings()
+{
+	WikiMediaDialog dialog(this);
+	dialog.exec();
+}
+
+void WikiDialog::toggleMirror(const RsGxsGroupId &groupId)
+{
+	WikiMediaCache *media = WikiMediaCache::instance();
+	const bool mirrored = !media->isMirrored(groupId);
+	media->setMirrored(groupId, mirrored);
+
+	auto pagesIt = mPages.find(groupId);
+	if (mirrored && pagesIt != mPages.end())
+		media->mirror(groupId, pagesIt->second);
+}
+
+void WikiDialog::mediaArrived(const QString &hash)
+{
+	/* show the full image in the open page */
+	if (ui.contentStack->currentIndex() != PAGE_PAGE)
+		return;
+
+	const RsWikiSnapshot *page = findPage(mCurrentGroupId, mCurrentPageOrigId);
+	if (!page || !toQ(page->mPage).contains(hash))
+		return;
+
+	const int scroll = ui.textBrowser->verticalScrollBar()->value();
+	const RsWikiSnapshot shown = *page;
+	renderPage(shown);
+	ui.textBrowser->verticalScrollBar()->setValue(scroll);
+}
+
 void WikiDialog::editPage()
 {
 	openEditor(false);
@@ -2055,6 +2122,10 @@ void WikiDialog::myWikisContextMenu(const QPoint &point)
 	menu.addAction(tr("Open"), this, [this, id]() { openSpaceFromId(id); });
 	QAction *read = menu.addAction(tr("Mark all as read"), this, [this, groupId]() { markWikiRead(groupId); });
 	read->setEnabled(unreadCount(groupId) > 0);
+	QAction *mirror = menu.addAction(QIcon(":/rswiki/images/image.svg"), tr("Keep all images of this wiki"),
+	                                 this, [this, groupId]() { toggleMirror(groupId); });
+	mirror->setCheckable(true);
+	mirror->setChecked(WikiMediaCache::instance()->isMirrored(groupId));
 	menu.addSeparator();
 	menu.addAction(QIcon(":/rswiki/images/info.svg"), tr("Wiki details"), this, [this, groupId]()
 	{

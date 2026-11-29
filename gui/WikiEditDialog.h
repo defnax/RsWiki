@@ -132,6 +132,10 @@ void 	resetEditorState();
         bool canPublishWith(const RsGxsId &id);
         RsGxsId originalPageAuthor();
 
+        /* smaller image previews while the page is over its size limit */
+        void fitImagesToPage();
+        bool mFittingImages;
+
         bool mRepublishMode;
         bool mDirectPublish;
         RsGxsMessageId mDirectBaseMsgId;
