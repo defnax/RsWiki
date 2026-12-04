@@ -38,6 +38,8 @@
 #include <retroshare/rsreputations.h>
 #include <retroshare/rsversion.h>
 
+#include "rswiki_version.h"   // generated from rswiki_version.h.in
+
 #define IMAGE_WIKI ":/icons/png/wiki.png"   /* shipped with retroshare-gui */
 
 /* Own service id and database, separate from the in-core WikiPoos service
@@ -107,10 +109,13 @@ RsWikiPlugin::~RsWikiPlugin()
 
 void RsWikiPlugin::getPluginVersion(int& major, int& minor, int& build, int& svn_rev) const
 {
-	major = RS_MAJOR_VERSION;
-	minor = RS_MINOR_VERSION;
-	build = RS_MINI_VERSION;
-	svn_rev = abs(atoi(RS_EXTRA_VERSION));
+	// RsWiki's own version (rswiki_version.h.in); svn_rev is the first
+	// 7 hex digits of the git commit. RETROSHARE_PLUGIN_revision above stays
+	// the RetroShare one: it is the load compatibility check.
+	major = RSWIKI_VERSION_MAJOR;
+	minor = RSWIKI_VERSION_MINOR;
+	build = RSWIKI_VERSION_BUILD;
+	svn_rev = RSWIKI_GIT_REV_NUM;
 }
 
 uint16_t RsWikiPlugin::rs_service_id() const
@@ -221,7 +226,11 @@ QDialog *RsWikiPlugin::qt_about_page() const
 		about_dialog = new QMessageBox();
 
 		QString text;
-		text += QObject::tr("<h3>RetroShare RsWiki plugin</h3><br/>");
+		text += QObject::tr("<h3>RetroShare RsWiki plugin</h3>");
+		text += QObject::tr("Version %1.%2.%3 (commit %4)<br/><br/>")
+		        .arg(RSWIKI_VERSION_MAJOR).arg(RSWIKI_VERSION_MINOR)
+		        .arg(RSWIKI_VERSION_BUILD)
+		        .arg(RSWIKI_GIT_REV_NUM, 7, 16, QChar('0'));
 		text += QObject::tr("Decentralized wikis shared over GXS: create wiki groups, "
 		                    "write and edit pages, and appoint moderators.");
 

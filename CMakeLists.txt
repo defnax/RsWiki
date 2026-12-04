@@ -80,6 +80,24 @@ add_library(RsWiki MODULE
     ${RSWIKI_RESOURCES}
 )
 
+# --- RsWiki own version (numbers in rswiki_version.h.in) ---------------------
+set(RSWIKI_GIT_REV 0000000)
+find_package(Git QUIET)
+if(GIT_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.git/HEAD")
+    execute_process(COMMAND "${GIT_EXECUTABLE}" rev-parse --short=7 HEAD
+                    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+                    OUTPUT_VARIABLE RSWIKI_GIT_REV OUTPUT_STRIP_TRAILING_WHITESPACE)
+    # re-run CMake after a commit, pull or checkout
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+                 "${CMAKE_CURRENT_SOURCE_DIR}/.git/HEAD" "${CMAKE_CURRENT_SOURCE_DIR}/.git/logs/HEAD")
+endif()
+# The template uses qmake's $$RSWIKI_GIT_REV syntax
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/rswiki_version.h.in" RSWIKI_VERSION_H)
+string(REPLACE "$$RSWIKI_GIT_REV" "${RSWIKI_GIT_REV}" RSWIKI_VERSION_H "${RSWIKI_VERSION_H}")
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/rswiki_version.h.tmp" "${RSWIKI_VERSION_H}")
+configure_file("${CMAKE_CURRENT_BINARY_DIR}/rswiki_version.h.tmp"
+               "${CMAKE_CURRENT_BINARY_DIR}/rswiki_version.h" COPYONLY)
+
 set_target_properties(RsWiki PROPERTIES
     PREFIX "lib"
     CXX_STANDARD 17
@@ -206,6 +224,7 @@ endif()
 target_include_directories(RsWiki PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/gui
+    ${CMAKE_CURRENT_BINARY_DIR}   # generated rswiki_version.h
     ${RS_GUI_BINARY_DIR}
     ${RS_SUPERPROJECT_ROOT}/libretroshare/src
     ${RS_SUPERPROJECT_ROOT}/retroshare-gui/src

@@ -17,6 +17,19 @@ greaterThan(QT_MAJOR_VERSION, 4) {
 	QT += widgets
 }
 
+############################ RsWiki own version ##################################
+# Version numbers are in rswiki_version.h.in; the git commit is read here.
+RSWIKI_GIT_REV = 0000000
+exists($$PWD/.git/HEAD) {
+	RSWIKI_GIT_SHA = $$cat($$PWD/.git/HEAD)
+	contains(RSWIKI_GIT_SHA, "ref:"): RSWIKI_GIT_SHA = $$cat($$PWD/.git/$$last(RSWIKI_GIT_SHA))
+	!isEmpty(RSWIKI_GIT_SHA): RSWIKI_GIT_REV = $$str_member($$RSWIKI_GIT_SHA, 0, 6)
+	# re-run qmake on the next "make" after a commit, pull or checkout
+	QMAKE_INTERNAL_INCLUDED_FILES += $$PWD/.git/HEAD $$PWD/.git/logs/HEAD
+}
+QMAKE_SUBSTITUTES += rswiki_version.h.in
+INCLUDEPATH += $$OUT_PWD
+
 CONFIG += qt uic qrc resources
 CONFIG += c++17
 DESTDIR = lib
