@@ -222,6 +222,45 @@ private:
 };
 
 /* Tree item that sorts on ROLE_SORT (timestamps, counts) when it is set */
+/* My wikis: a wiki we moderate (bool) */
+const int ROLE_MODERATOR = Qt::UserRole + 5;
+
+/* Draws a shield at the right end of the wikis we moderate */
+class ModeratorBadgeDelegate : public QStyledItemDelegate
+{
+public:
+	using QStyledItemDelegate::QStyledItemDelegate;
+
+	void paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const override
+	{
+		QStyledItemDelegate::paint(painter, option, index);
+		if (!index.data(ROLE_MODERATOR).toBool())
+			return;
+
+		static const QIcon shield(":/rswiki/images/shield.svg");
+		const QRect rect(option.rect.right() - ICON_SIZE - MARGIN,
+		                 option.rect.center().y() - ICON_SIZE / 2 + 1, ICON_SIZE, ICON_SIZE);
+		shield.paint(painter, rect);
+	}
+
+protected:
+	void initStyleOption(QStyleOptionViewItem *option, const QModelIndex &index) const override
+	{
+		QStyledItemDelegate::initStyleOption(option, index);
+		if (!index.data(ROLE_MODERATOR).toBool())
+			return;
+
+		/* keep the name clear of the shield */
+		const int available = option->rect.width() - option->decorationSize.width()
+		                      - ICON_SIZE - 2 * MARGIN - 16;
+		option->text = option->fontMetrics.elidedText(option->text, Qt::ElideRight, qMax(20, available));
+	}
+
+private:
+	static const int ICON_SIZE = 16;
+	static const int MARGIN = 8;
+};
+
 class SortItem : public QTreeWidgetItem
 {
 public:
@@ -292,6 +331,7 @@ WikiDialog::WikiDialog(QWidget *parent)
 	ui.pageListTree->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
 	ui.pageListTree->header()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
 	ui.pageListTree->setItemDelegateForColumn(1, new WikiBadgeDelegate(ui.pageListTree));
+	ui.myWikisList->setItemDelegate(new ModeratorBadgeDelegate(ui.myWikisList));
 
 	ui.overviewPagesTree->header()->setStretchLastSection(false);
 	ui.overviewPagesTree->header()->setSectionResizeMode(0, QHeaderView::Stretch);
@@ -1070,6 +1110,7 @@ void WikiDialog::fillMyWikis()
 
 		QListWidgetItem *item = new QListWidgetItem(QIcon(wikiAvatar(name, id, 22)), text);
 		item->setData(ROLE_GROUP, id);
+		item->setData(ROLE_MODERATOR, canModerate(c->mMeta.mGroupId));
 
 		QStringList tips;
 		if (unread > 0)
