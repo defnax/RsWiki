@@ -231,12 +231,27 @@ bool WikiGroupDialog::service_loadGroup(const RsGxsGenericGroupData *data, Mode 
 
 bool WikiGroupDialog::service_getGroupData(const RsGxsGroupId &groupId, RsGxsGenericGroupData *&data)
 {
-	std::cerr << "WikiGroupDialog::service_getGroupData(" << groupId << ")";
+	return loadGroupData(groupId, data);
+}
+
+bool (*WikiGroupDialog::service_groupDataLoader() const)(const RsGxsGroupId &, RsGxsGenericGroupData *&)
+{
+	return &WikiGroupDialog::loadGroupData;
+}
+
+/* static: newer RetroShare runs it in a worker thread, without the dialog */
+bool WikiGroupDialog::loadGroupData(const RsGxsGroupId &groupId, RsGxsGenericGroupData *&data)
+{
+	std::cerr << "WikiGroupDialog::loadGroupData(" << groupId << ")";
 	std::cerr << std::endl;
+
+	RsWiki *wiki = rsWiki;   /* cleared when the plugin stops */
+	if (!wiki)
+		return false;
 
 	std::list<RsGxsGroupId> groupIds({groupId});
 	std::vector<RsWikiCollection> groups;
-	if (!rsWiki->getCollections(groupIds, groups))
+	if (!wiki->getCollections(groupIds, groups))
 	{
 		std::cerr << "WikiGroupDialog::service_loadGroup() Error getting GroupData";
 		std::cerr << std::endl;

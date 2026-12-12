@@ -315,7 +315,6 @@ WikiDialog::WikiDialog(QWidget *parent)
 	, mInitialLoadDone(false)
 	, mLoading(false)
 	, mApplyingSkin(false)
-	, mDismissedReviewCount(0)
 {
 	/* Invoke the Qt Designer generated object setup routine */
 	ui.setupUi(this);

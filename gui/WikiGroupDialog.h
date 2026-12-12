@@ -47,7 +47,14 @@ protected:
 	virtual bool service_createGroup(RsGroupMetaData &meta) override;
 	virtual bool service_updateGroup(const RsGroupMetaData &editedMeta) override;
 	virtual bool service_loadGroup(const RsGxsGenericGroupData *data, Mode mode, QString &description) override;
-	virtual bool service_getGroupData(const RsGxsGroupId &groupId, RsGxsGenericGroupData *&data) override;
+
+	/* Loading the group data. Older RetroShare calls service_getGroupData(),
+	 * newer RetroShare asks service_groupDataLoader() for a function it runs
+	 * in a worker thread. Both are declared without "override", so the plugin
+	 * builds against either version: each one overrides where it exists. */
+	virtual bool service_getGroupData(const RsGxsGroupId &groupId, RsGxsGenericGroupData *&data);
+	virtual bool (*service_groupDataLoader() const)(const RsGxsGroupId &groupId, RsGxsGenericGroupData *&data);
+	static bool loadGroupData(const RsGxsGroupId &groupId, RsGxsGenericGroupData *&data);
 
 private:
 	void loadModerators(const RsGxsGroupId &groupId);

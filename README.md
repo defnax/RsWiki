@@ -181,7 +181,8 @@ installed; the build finds it on its own. Without it, Qt's own Markdown parser
 | macOS | `brew install cmark` |
 
 To build without cmark although it is installed: `qmake CONFIG+=no_rswiki_cmark`
-(RetroShare's `CONFIG+=no_rs_gui_cmark` works too) or `-DRSWIKI_USE_CMARK=OFF`.
+or `-DRSWIKI_USE_CMARK=OFF`. RetroShare's own `no_rs_gui_cmark` does not
+switch it off: newer RetroShare sets that by default.
 
 ## Notes
 

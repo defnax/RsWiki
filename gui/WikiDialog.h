@@ -221,7 +221,7 @@ private:
 	std::map<RsGxsGroupId, std::map<RsGxsMessageId, std::vector<rstime_t>>> mProposalTimes;
 	QStringList mRoleNotices;
 	QVariantMap mReviewedUntil;   /* page key -> proposals up to this time are reviewed */
-	int mDismissedReviewCount;
+	int mDismissedReviewCount = 0;
 	std::map<RsGxsGroupId, std::map<RsGxsMessageId, uint32_t>> mUnreadChildren;
 	QPointer<UserNotify> mUserNotify;
 	QStringList mFavorites;

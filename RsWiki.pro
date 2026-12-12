@@ -78,9 +78,10 @@ greaterThan(QMAKE_GCC_MAJOR_VERSION, 14) {
 #   Debian/Ubuntu:  sudo apt install libcmark-dev
 #   Arch Linux:     sudo pacman -S cmark
 #   macOS:          brew install cmark
-# CONFIG+=no_rswiki_cmark (or RetroShare's no_rs_gui_cmark) never uses cmark,
-# CONFIG+=rswiki_cmark always links it (-lcmark), even when not detected.
-!no_rswiki_cmark:!no_rs_gui_cmark:!rswiki_cmark {
+# CONFIG+=no_rswiki_cmark never uses cmark, CONFIG+=rswiki_cmark always links
+# it (-lcmark), even when not detected. RetroShare's own no_rs_gui_cmark is not
+# followed: newer retroshare.pri sets it by default (cmark is opt-in there).
+!no_rswiki_cmark:!rswiki_cmark {
 	# pkg-config: Linux, BSD, macOS
 	unix:!android {
 		CONFIG *= link_pkgconfig
@@ -101,7 +102,15 @@ greaterThan(QMAKE_GCC_MAJOR_VERSION, 14) {
 	}
 }
 
-no_rswiki_cmark|no_rs_gui_cmark: CONFIG -= rswiki_cmark
+no_rswiki_cmark: CONFIG -= rswiki_cmark
+
+# Objects built with and without cmark are kept apart: make does not see a
+# changed DEFINES, and an old object would still call cmark (link errors).
+rswiki_cmark {
+	OBJECTS_DIR = $$RSWIKI_GENERATED_DIR/obj-cmark
+} else {
+	OBJECTS_DIR = $$RSWIKI_GENERATED_DIR/obj-qtmarkdown
+}
 
 rswiki_cmark {
 	message("RsWiki: rendering Markdown with cmark")
