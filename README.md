@@ -184,6 +184,20 @@ To build without cmark although it is installed: `qmake CONFIG+=no_rswiki_cmark`
 or `-DRSWIKI_USE_CMARK=OFF`. RetroShare's own `no_rs_gui_cmark` does not
 switch it off: newer RetroShare sets that by default.
 
+## Translations
+
+RsWiki follows RetroShare's language setting. The translations are in
+`lang/RsWiki_<language>.ts`, compiled to `.qm` files that are built into the
+plugin (`lang/RsWiki_lang.qrc`):
+
+- Complete in all 18 languages RetroShare offers: Catalan, Chinese, Czech,
+  Danish, Dutch, Finnish, French, German, Greek, Hungarian, Italian,
+  Japanese, Korean, Polish, Russian, Spanish, Swedish and Turkish.
+- After changing texts in the sources: `lupdate RsWiki.pro` updates the `.ts`
+  files, `lrelease RsWiki.pro` compiles them (Qt Linguist edits them).
+- To try a translation without rebuilding, put `RsWiki_<language>.qm` into
+  RetroShare's translation folder: it wins over the built-in one.
+
 ## Notes
 
 - **The wiki database is not encrypted.** RetroShare opens its own GXS

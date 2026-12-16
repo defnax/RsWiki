@@ -71,6 +71,7 @@ set(RSWIKI_FORMS
 
 set(RSWIKI_RESOURCES
     gui/RsWiki_images.qrc
+    lang/RsWiki_lang.qrc
 )
 
 add_library(RsWiki MODULE

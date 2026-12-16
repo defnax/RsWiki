@@ -1,0 +1,23 @@
+<RCC>
+  <qresource prefix="/lang">
+    <file>RsWiki_ca_ES.qm</file>
+    <file>RsWiki_cs.qm</file>
+    <file>RsWiki_da.qm</file>
+    <file>RsWiki_de.qm</file>
+    <file>RsWiki_el.qm</file>
+    <file>RsWiki_en.qm</file>
+    <file>RsWiki_es.qm</file>
+    <file>RsWiki_fi.qm</file>
+    <file>RsWiki_fr.qm</file>
+    <file>RsWiki_hu.qm</file>
+    <file>RsWiki_it.qm</file>
+    <file>RsWiki_ja_JP.qm</file>
+    <file>RsWiki_ko.qm</file>
+    <file>RsWiki_nl.qm</file>
+    <file>RsWiki_pl.qm</file>
+    <file>RsWiki_ru.qm</file>
+    <file>RsWiki_sv.qm</file>
+    <file>RsWiki_tr.qm</file>
+    <file>RsWiki_zh_CN.qm</file>
+  </qresource>
+</RCC>

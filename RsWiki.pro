@@ -173,3 +173,28 @@ FORMS += gui/RsWikiDialog.ui \
          gui/RsWikiMediaDialog.ui
 
 RESOURCES = gui/RsWiki_images.qrc
+RESOURCES += lang/RsWiki_lang.qrc
+
+# Translations: "lupdate RsWiki.pro" updates the .ts files from the sources,
+# "lrelease RsWiki.pro" compiles them into the .qm files that
+# lang/RsWiki_lang.qrc builds into the plugin (as in RetroChess).
+TRANSLATIONS += \
+			lang/RsWiki_ca_ES.ts \
+			lang/RsWiki_cs.ts \
+			lang/RsWiki_da.ts \
+			lang/RsWiki_de.ts \
+			lang/RsWiki_el.ts \
+			lang/RsWiki_en.ts \
+			lang/RsWiki_es.ts \
+			lang/RsWiki_fi.ts \
+			lang/RsWiki_fr.ts \
+			lang/RsWiki_hu.ts \
+			lang/RsWiki_it.ts \
+			lang/RsWiki_ja_JP.ts \
+			lang/RsWiki_ko.ts \
+			lang/RsWiki_nl.ts \
+			lang/RsWiki_pl.ts \
+			lang/RsWiki_ru.ts \
+			lang/RsWiki_sv.ts \
+			lang/RsWiki_tr.ts \
+			lang/RsWiki_zh_CN.ts

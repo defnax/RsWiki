@@ -244,13 +244,16 @@ QDialog *RsWikiPlugin::qt_about_page() const
 
 QTranslator *RsWikiPlugin::qt_translator(QApplication * /*app*/, const QString& languageCode, const QString& externalDir) const
 {
-	if (languageCode == "en")
+	/* The texts are written in English */
+	if (languageCode.isEmpty() || languageCode == "en")
 		return nullptr;
 
+	/* An RsWiki_<language>.qm in RetroShare's translation folder wins over
+	 * the one built into the plugin (lang/), so translators can try theirs
+	 * without rebuilding. A file without any translation is not installed. */
 	QTranslator *translator = new QTranslator();
-	if (translator->load(externalDir + "/RsWiki_" + languageCode + ".qm"))
-		return translator;
-	if (translator->load(":/lang/RsWiki_" + languageCode + ".qm"))
+	if ((translator->load(externalDir + "/RsWiki_" + languageCode + ".qm") && !translator->isEmpty())
+	        || (translator->load(":/lang/RsWiki_" + languageCode + ".qm") && !translator->isEmpty()))
 		return translator;
 
 	delete translator;
