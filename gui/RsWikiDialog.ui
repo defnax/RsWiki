@@ -156,7 +156,7 @@ QPushButton[primary=&quot;true&quot;], QPushButton[secondary=&quot;true&quot;] {
                </size>
               </property>
               <property name="pixmap">
-               <pixmap resource="../../../retroshare-gui/src/gui/icons.qrc">:/icons/png/wiki.png</pixmap>
+               <pixmap resource="RsWiki_images.qrc">:/rswiki/images/rswiki.png</pixmap>
               </property>
               <property name="scaledContents">
                <bool>true</bool>
@@ -2036,7 +2036,6 @@ QPushButton[primary=&quot;true&quot;], QPushButton[secondary=&quot;true&quot;] {
  </tabstops>
  <resources>
   <include location="RsWiki_images.qrc"/>
-  <include location="../../../retroshare-gui/src/gui/icons.qrc"/>
  </resources>
  <connections/>
 </ui>

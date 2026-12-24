@@ -1,5 +1,7 @@
 <RCC>
     <qresource prefix="/rswiki">
+        <file>images/rswiki.png</file>
+        <file>images/rswiki-notify.png</file>
         <file>images/addpage.png</file>
         <file>images/editpage.png</file>
         <file>images/reload.png</file>

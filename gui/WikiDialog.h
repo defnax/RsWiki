@@ -35,7 +35,7 @@
 
 #include "interface/rsWiki.h"
 
-#define IMAGE_WIKI              ":/icons/png/wiki.png"
+#define IMAGE_WIKI              ":/rswiki/images/rswiki.png"
 
 class UserNotify;
 class QTreeWidget;

@@ -87,12 +87,12 @@ unsigned int WikiUserNotify::getNewCount()
 
 QIcon WikiUserNotify::getIcon()
 {
-	return FilesDefs::getIconFromQtResourcePath(":/icons/png/wiki.png");
+	return FilesDefs::getIconFromQtResourcePath(":/rswiki/images/rswiki.png");
 }
 
 QIcon WikiUserNotify::getMainIcon(bool hasNew)
 {
-	const QString basePath = ":/icons/png/wiki";
+	const QString basePath = ":/rswiki/images/rswiki";
 	const QString iconPath = basePath + (hasNew ? "-notify" : "") + ".png";
 	return FilesDefs::getIconFromQtResourcePath(iconPath);
 }

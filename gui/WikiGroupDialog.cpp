@@ -156,7 +156,7 @@ void WikiGroupDialog::initUi()
 
 QPixmap WikiGroupDialog::serviceImage()
 {
-    return FilesDefs::getPixmapFromQtResourcePath(":/icons/png/wiki.png");
+    return FilesDefs::getPixmapFromQtResourcePath(":/rswiki/images/rswiki.png");
 }
 
 

@@ -40,7 +40,7 @@
 
 #include "rswiki_version.h"   // generated from rswiki_version.h.in
 
-#define IMAGE_WIKI ":/icons/png/wiki.png"   /* shipped with retroshare-gui */
+#define IMAGE_WIKI ":/rswiki/images/rswiki.png"
 
 /* Own service id and database, separate from the in-core WikiPoos service
  * (RsServiceType::WIKI, "wiki_db", "wiki.cfg"), so both can run together. */
