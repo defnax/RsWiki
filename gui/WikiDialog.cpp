@@ -314,6 +314,7 @@ WikiDialog::WikiDialog(QWidget *parent)
 	, mEventHandlerId(0)
 	, mInitialLoadDone(false)
 	, mLoading(false)
+	, mCommentsWidth(0)
 	, mApplyingSkin(false)
 {
 	/* Invoke the Qt Designer generated object setup routine */
@@ -345,8 +346,15 @@ WikiDialog::WikiDialog(QWidget *parent)
 	ui.browseTree->header()->setSectionResizeMode(2, QHeaderView::Stretch);
 	ui.browseTree->sortByColumn(5, Qt::DescendingOrder);
 
-	ui.pageSplitter->setStretchFactor(0, 3);
-	ui.pageSplitter->setStretchFactor(1, 1);
+	/* The page takes all extra space; the comments start at their minimum
+	 * width and change only when the user drags the splitter */
+	ui.pageSplitter->setStretchFactor(0, 1);
+	ui.pageSplitter->setStretchFactor(1, 0);
+	mCommentsWidth = ui.commentsPanel->minimumWidth();
+	connect(ui.pageSplitter, &QSplitter::splitterMoved, this, [this]()
+	{
+		mCommentsWidth = ui.pageSplitter->sizes().value(1, mCommentsWidth);
+	});
 
 	ui.commentIdChooser->loadIds(IDCHOOSER_ID_REQUIRED, lastWikiIdentity());
 	ui.emptyListLabel->hide();
@@ -601,7 +609,10 @@ void WikiDialog::processSettings(bool load)
 	{
 		mFavorites = Settings->value("Favorites").toStringList();
 		mReviewedUntil = Settings->value("ReviewedEdits").toMap();
-		ui.pageSplitter->restoreState(Settings->value("PageSplitter").toByteArray());
+		/* not the older "PageSplitter" state: it kept a much too wide panel */
+		mCommentsWidth = qMax(ui.commentsPanel->minimumWidth(),
+		                      Settings->value("CommentsWidth", mCommentsWidth).toInt());
+		ui.pageSplitter->setSizes(QList<int>() << 1000 << mCommentsWidth);
 		const bool showComments = Settings->value("ShowComments", true).toBool();
 		ui.commentsToggleButton->setChecked(showComments);
 		ui.commentsPanel->setVisible(showComments);
@@ -609,7 +620,8 @@ void WikiDialog::processSettings(bool load)
 	else
 	{
 		Settings->setValue("Favorites", mFavorites);
-		Settings->setValue("PageSplitter", ui.pageSplitter->saveState());
+		Settings->setValue("CommentsWidth", mCommentsWidth);
+		Settings->remove("PageSplitter");
 		Settings->setValue("ShowComments", ui.commentsToggleButton->isChecked());
 	}
 
@@ -2442,9 +2454,9 @@ void WikiDialog::handleEvent_main_thread(std::shared_ptr<const RsEvent> event)
 	{
 		if (e->mWikiGroupId == mCurrentGroupId && ui.contentStack->currentIndex() == PAGE_PAGE)
 			loadComments();
-		return;
 	}
 
+	/* new comments too: they change the unread marks and the toolbar counter */
 	scheduleReload();
 }
 

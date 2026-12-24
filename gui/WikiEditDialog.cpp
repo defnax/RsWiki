@@ -100,6 +100,7 @@ WikiEditDialog::WikiEditDialog(QWidget *parent)
 	// dialog's own Preview button drives the preview
 	ui.textEdit->setHardBreaks(false);
 	ui.textEdit->setPreviewButtonVisible(false);
+	ui.textEdit->addToolBarWidget(ui.pushButton_Preview);
 	ui.textEdit->setPlaceholderText(tr("Write the page with Markdown: # Title, **bold**, *italic*, - lists, [link](https://...) ..."));
 	connect(ui.checkBox_OldHistory, SIGNAL( clicked() ), this, SLOT( oldHistoryChanged() ) );
 	connect(ui.checkBox_Merge, SIGNAL( clicked() ), this, SLOT( mergeModeToggle() ) );

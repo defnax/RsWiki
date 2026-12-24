@@ -240,6 +240,7 @@ private:
 	uint32_t mEventHandlerId;
 	bool mInitialLoadDone;
 	bool mLoading;
+	int mCommentsWidth;   /* set by dragging the splitter */
 	bool mApplyingSkin;
 	QString mBaseStyleSheet;
 

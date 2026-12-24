@@ -184,6 +184,8 @@ public:
 
 	/** Hide the Preview button when the dialog drives setPreviewVisible() itself */
 	void setPreviewButtonVisible(bool visible);
+	/** Move a widget of the dialog into the toolbar, right after the emoji button */
+	void addToolBarWidget(QWidget *widget);
 
 	/** Keep single line breaks (posts, default) or use standard Markdown (wiki) */
 	void setHardBreaks(bool hardBreaks) { mHardBreaks = hardBreaks; }

@@ -47,25 +47,17 @@ bool WikiUserNotify::hasSetting(QString *name, QString *group)
 
 void WikiUserNotify::startUpdate()
 {
-	mNewCount = 0;
-
 	QPointer<WikiUserNotify> self(this);
 	RsGxsIfaceHelper *iface = mInterface;
 	RsWiki *wiki = rsWiki;   /* cleared at shutdown; the service object stays */
 
 	RsThread::async([self, iface, wiki]()
 	{
-		unsigned int newCount = 0;
-		if (iface)
-		{
-			GxsServiceStatistic stats;
-			// Use the blocking getWikiStatistics method
-			if (wiki && wiki->getWikiStatistics(stats))
-			{
-				// Count unread messages (both thread messages and child messages/comments)
-				newCount = stats.mNumThreadMsgsUnread + stats.mNumChildMsgsUnread;
-			}
-		}
+		/* Only what the wiki pages show. The GXS statistics also count
+		 * comments and edits whose page has not arrived (yet). */
+		uint32_t newCount = 0;
+		if (!iface || !wiki || !wiki->getVisibleUnreadCount(newCount))
+			return;   /* keep the last count */
 
 		RsQThreadUtils::postToObject([self, newCount]()
 		{

@@ -724,6 +724,63 @@ bool p3Wiki::getWikiStatistics(GxsServiceStatistic& stats)
 	return getServiceStatistics(stats);
 }
 
+bool p3Wiki::getVisibleUnreadCount(uint32_t& count)
+{
+	count = 0;
+
+	RsGxsGrpMetaTemporaryMap grpMetas;   /* empty: all groups */
+	if (!getDataStore()->retrieveGxsGrpMetaData(grpMetas))
+		return false;
+
+	GxsMsgReq req;
+	for (const auto& entry : grpMetas)
+	{
+		/* the wikis the GUI shows as followed */
+		if (entry.second && (IS_GROUP_SUBSCRIBED(entry.second->mSubscribeFlags)
+		                     || IS_GROUP_ADMIN(entry.second->mSubscribeFlags)))
+			req[entry.first];   /* empty set: all messages of the group */
+	}
+	if (req.empty())
+		return true;   /* an empty request would read every group */
+
+	GxsMsgMetaResult result;
+	if (!getDataStore()->retrieveGxsMsgMetaData(req, result))
+		return false;
+
+	for (const auto& group : result)
+	{
+		/* newest version of each page, by the page's original message id
+		 * (same choice as the page list in WikiDialog::reloadAll()) */
+		std::map<RsGxsMessageId, const RsGxsMsgMetaData*> pages;
+		for (const auto& meta : group.second)
+		{
+			if (!meta || !meta->mParentId.isNull())
+				continue;
+
+			const RsGxsMsgMetaData*& newest =
+			        pages[meta->mOrigMsgId.isNull() ? meta->mMsgId : meta->mOrigMsgId];
+			if (!newest || meta->mPublishTs > newest->mPublishTs
+			        || (meta->mPublishTs == newest->mPublishTs && newest->mMsgId < meta->mMsgId))
+				newest = &*meta;
+		}
+
+		for (const auto& page : pages)
+		{
+			if (IS_MSG_UNREAD(page.second->mMsgStatus) || IS_MSG_NEW(page.second->mMsgStatus))
+				++count;
+		}
+
+		/* comments and edit proposals, once their page is here */
+		for (const auto& meta : group.second)
+		{
+			if (meta && !meta->mParentId.isNull() && IS_MSG_UNREAD(meta->mMsgStatus)
+			        && pages.count(meta->mThreadId))
+				++count;
+		}
+	}
+	return true;
+}
+
 void p3Wiki::setMessageReadStatus(uint32_t& token, const RsGxsGrpMsgIdPair& msgId, bool read)
 {
 	const uint32_t mask = GXS_SERV::GXS_MSG_STATUS_GUI_NEW | GXS_SERV::GXS_MSG_STATUS_GUI_UNREAD;

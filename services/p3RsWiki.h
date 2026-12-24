@@ -93,6 +93,7 @@ public:
 
 	/* Notification support */
 	virtual bool getWikiStatistics(GxsServiceStatistic& stats) override;
+	virtual bool getVisibleUnreadCount(uint32_t& count) override;
 	virtual void setMessageReadStatus(uint32_t& token, const RsGxsGrpMsgIdPair& msgId, bool read) override;
 
 	/* Comments */

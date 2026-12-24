@@ -50,6 +50,22 @@ static const char RSWIKI_DB_NAME[] = "rswiki_db";
 /* Keeps this library loaded until the process exits (defined at the end) */
 static void pinPluginLibrary();
 
+/* The network service calls the reputation service without checking the pointer.
+ * RetroShare's global interface is used, because mReputations has another place
+ * in RsPlugInInterfaces if RetroShare was built from other sources than the
+ * plugin. */
+class RsWikiSyncReputation : public RsGixsReputation
+{
+public:
+	RsReputationLevel overallReputationLevel(const RsGxsId& id, uint32_t* identity_flags = nullptr) override
+	{
+		if (identity_flags)
+			*identity_flags = 0;
+
+		return rsReputations ? rsReputations->overallReputationLevel(id) : RsReputationLevel::NEUTRAL;
+	}
+};
+
 /* Q_INIT_RESOURCE must be used outside of any namespace */
 static void initRsWikiResources()
 {
@@ -90,7 +106,6 @@ RsWikiPlugin::RsWikiPlugin()
 	, mPlugInHandler(nullptr)
 	, mNxsMgr(nullptr)
 	, mGixs(nullptr)
-	, mReputations(nullptr)
 	, mGxsCircles(nullptr)
 	, mGxsIdService(nullptr)
 	, mPgpAuxUtils(nullptr)
@@ -127,7 +142,6 @@ void RsWikiPlugin::setInterfaces(RsPlugInInterfaces &interfaces)
 {
 	mNxsMgr       = interfaces.mRsNxsNetMgr;
 	mGixs         = interfaces.mGxsIdService;
-	mReputations  = interfaces.mReputations;
 	mGxsCircles   = interfaces.mGxsCirlces;
 	mGxsIdService = interfaces.mGxsIdService;
 	mPgpAuxUtils  = interfaces.mPgpAuxUtils;
@@ -158,7 +172,7 @@ void RsWikiPlugin::createService() const
 	mWikiNetService = new RsGxsNetService(
 	            RSWIKI_SERVICE_ID, mDataStore, mNxsMgr,
 	            mWiki, mWiki->getServiceInfo(),
-	            dynamic_cast<RsGixsReputation*>(mReputations), mGxsCircles, mGxsIdService,
+	            new RsWikiSyncReputation(), mGxsCircles, mGxsIdService,
 	            mPgpAuxUtils);
 
 	mWiki->setNetworkExchangeService(mWikiNetService);

@@ -661,6 +661,14 @@ void MarkdownTextEdit::setPreviewButtonVisible(bool visible)
 	mPreviewButton->setVisible(visible);
 }
 
+void MarkdownTextEdit::addToolBarWidget(QWidget *widget)
+{
+	QHBoxLayout *toolLayout = static_cast<QHBoxLayout*>(mToolBar->layout());
+	const int pos = toolLayout->indexOf(mEmojiButton) + 1;
+	toolLayout->insertSpacing(pos, 6);
+	toolLayout->insertWidget(pos + 1, widget);
+}
+
 bool MarkdownTextEdit::isPreviewVisible() const
 {
 	return mStack->currentWidget() == mPreview;

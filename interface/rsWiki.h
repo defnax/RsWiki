@@ -278,6 +278,17 @@ public:
 	virtual bool getWikiStatistics(GxsServiceStatistic& stats) = 0;
 
 	/**
+	 * @brief Count the unread messages the user can actually see: the newest
+	 * version of each page, and its comments and edit proposals.
+	 * Unlike getWikiStatistics(), comments and proposals whose page is not
+	 * stored here (not received yet, or rejected) and superseded page versions
+	 * are left out.
+	 * @param count Output, over all followed wikis
+	 * @return false if the data could not be read
+	 */
+	virtual bool getVisibleUnreadCount(uint32_t& count) = 0;
+
+	/**
 	 * @brief Update read status for a wiki snapshot/comment (async)
 	 * @param token Output token for async processing
 	 * @param msgId Group/message identifier pair to update

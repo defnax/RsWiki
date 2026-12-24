@@ -33,7 +33,6 @@ class RsGxsNetService;
 class RsGeneralDataService;
 class RsNxsNetMgr;
 class RsGixs;
-class RsReputations;
 class RsGcxs;
 class RsGxsIdExchange;
 class PgpAuxUtils;
@@ -92,7 +91,6 @@ private:
 
 	RsNxsNetMgr *mNxsMgr;
 	RsGixs *mGixs;
-	RsReputations *mReputations;
 	RsGcxs *mGxsCircles;
 	RsGxsIdExchange *mGxsIdService;
 	PgpAuxUtils *mPgpAuxUtils;
