@@ -64,11 +64,21 @@ const int PREVIEW_MAX_BYTES  = 9000;
 const int CONVERT_MIN_BASE64 = 2000;
 const int CONVERT_MAX_PREVIEW_CHARS = 16000;
 
-/* the full image shown in the page: bigger ones are made smaller to fit in
+/* the image file shared for a page: added images are made smaller to fit in
+ * this box and size, the original file is never shared (big downloads, and
+ * photos may tell where they were taken) */
+const int SHARE_MAX_WIDTH  = 800;
+const int SHARE_MAX_HEIGHT = 600;
+const int SHARE_MAX_BYTES  = 200 * 1024;
+
+/* the image shown in the page: bigger ones are made smaller to fit in
  * this box (keeping their proportions), smaller ones keep their size */
 const int DISPLAY_MAX_WIDTH  = 640;
 const int DISPLAY_MAX_HEIGHT = 480;
-const qint64 DISPLAY_KEEP_ORIGINAL_BYTES = 3 * 1024 * 1024;
+/* Qt handles the whole data: URI again each time it draws the image, so big
+ * ones make scrolling slow: files above this are encoded again, and PNGs
+ * without transparency which are still bigger become JPEG */
+const qint64 DISPLAY_MAX_BYTES = 200 * 1024;
 
 /* never download bigger "images" for a page */
 const quint64 MAX_MEDIA_BYTES = 25ull * 1024 * 1024;
@@ -141,6 +151,69 @@ QString plainAlt(const QString &alt)
 QString groupKey(const RsGxsGroupId &groupId)
 {
 	return QString::fromStdString(groupId.toStdString());
+}
+
+/* Reads the image, turned upright and made smaller to fit in the box (keeping
+ * its proportions); smaller images keep their size */
+QImage readFitted(QImageReader &reader, int maxWidth, int maxHeight)
+{
+	reader.setAutoTransform(true);
+
+	/* size() is the stored size: a photo may be turned by 90 degrees (EXIF) */
+	QSize box(maxWidth, maxHeight);
+	if (reader.transformation() & QImageIOHandler::TransformationRotate90)
+		box.transpose();
+	const QSize size = reader.size();
+	if (size.isValid() && (size.width() > box.width() || size.height() > box.height()))
+		reader.setScaledSize(size.scaled(box, Qt::KeepAspectRatio).expandedTo(QSize(1, 1)));
+
+	QImage image = reader.read();
+	/* formats which don't tell their size before reading */
+	if (image.width() > maxWidth || image.height() > maxHeight)
+		image = image.scaled(maxWidth, maxHeight, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+	return image;
+}
+
+/* Only the pixels: without texts (metadata) of the original file */
+QImage plainPixels(const QImage &image, bool alpha)
+{
+	QImage plain(image.size(), alpha ? QImage::Format_ARGB32 : QImage::Format_RGB32);
+	plain.fill(alpha ? Qt::transparent : Qt::white);
+	QPainter painter(&plain);
+	painter.drawImage(QRect(QPoint(0, 0), image.size()), image);
+	return plain;
+}
+
+/* The file to share for an image (already fitted): PNG when wanted and small
+ * enough (sharp text in screenshots), else JPEG of at most SHARE_MAX_BYTES */
+QByteArray encodeShared(const QImage &image, bool preferPng, QString &ext)
+{
+	QByteArray bytes;
+	if (preferPng)
+	{
+		QBuffer buffer(&bytes);
+		buffer.open(QIODevice::WriteOnly);
+		/* default compression: a quality of 90 is nearly uncompressed */
+		if (plainPixels(image, image.hasAlphaChannel()).save(&buffer, "PNG") && bytes.size() <= SHARE_MAX_BYTES)
+		{
+			ext = QStringLiteral("png");
+			return bytes;
+		}
+	}
+
+	const QImage rgb = plainPixels(image, false);
+	for (int quality = 90; quality >= 40; quality -= 10)
+	{
+		bytes.clear();
+		QBuffer buffer(&bytes);
+		buffer.open(QIODevice::WriteOnly);
+		if (!rgb.save(&buffer, "JPG", quality))
+			return QByteArray();
+		if (bytes.size() <= SHARE_MAX_BYTES)
+			break;
+	}
+	ext = QStringLiteral("jpg");
+	return bytes;
 }
 
 } // namespace
@@ -233,7 +306,6 @@ QString WikiMediaCache::addImage(const QImage &image, const QString &filePath, c
 	QByteArray bytes;
 	QString ext;
 
-	/* an image file is kept as it is (quality, animation) ... */
 	if (!filePath.isEmpty())
 	{
 		QImageReader reader(filePath);
@@ -253,25 +325,23 @@ QString WikiMediaCache::storeImage(QByteArray bytes, QString ext, const QImage &
                                    const RsGxsGroupId &groupId)
 {
 	QImage full = image;
-	if (full.isNull() && !bytes.isEmpty())
-		full = QImage::fromData(bytes);
+	if (!bytes.isEmpty())
+	{
+		QBuffer buffer(&bytes);
+		buffer.open(QIODevice::ReadOnly);
+		QImageReader reader(&buffer);
+		full = readFitted(reader, SHARE_MAX_WIDTH, SHARE_MAX_HEIGHT);
+	}
+	else if (full.width() > SHARE_MAX_WIDTH || full.height() > SHARE_MAX_HEIGHT)
+		full = full.scaled(SHARE_MAX_WIDTH, SHARE_MAX_HEIGHT, Qt::KeepAspectRatio, Qt::SmoothTransformation);
 	if (full.isNull())
 		return QString();
 
-	/* ... a pasted one is encoded */
+	/* always encoded again: PNG for screenshots, JPEG for photos */
+	const bool lossy = (ext == "jpg" || ext == "jpeg" || ext == "webp");
+	bytes = encodeShared(full, !lossy, ext);
 	if (bytes.isEmpty())
-	{
-		const bool alpha = full.hasAlphaChannel();
-		QBuffer buffer(&bytes);
-		buffer.open(QIODevice::WriteOnly);
-		if (!full.save(&buffer, alpha ? "PNG" : "JPG", 90))
-			return QString();
-		ext = alpha ? QStringLiteral("png") : QStringLiteral("jpg");
-	}
-	if (ext == "jpeg")
-		ext = QStringLiteral("jpg");
-	if (ext.isEmpty())
-		ext = QStringLiteral("img");
+		return QString();
 
 	/* RetroShare's file hash is the SHA1 of the content */
 	const QString hash = QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha1).toHex());
@@ -544,19 +614,17 @@ QString WikiMediaCache::displayData(const QString &hash, const QString &path)
 	const QSize size = reader.size();
 	const QByteArray format = reader.format().toLower();
 
-	/* size() is the stored size: a photo may be turned by 90 degrees (EXIF) */
-	QSize box(DISPLAY_MAX_WIDTH, DISPLAY_MAX_HEIGHT);
-	if (reader.transformation() & QImageIOHandler::TransformationRotate90)
-		box.transpose();
-	const bool tooBig = size.width() > box.width() || size.height() > box.height();
+	/* a photo turned by 90 degrees (EXIF) is encoded again, upright */
+	const bool fits = size.width() <= DISPLAY_MAX_WIDTH && size.height() <= DISPLAY_MAX_HEIGHT
+	                  && reader.transformation() == QImageIOHandler::TransformationNone;
 
 	/* Markdown keeps data: images of these types only */
 	static const QList<QByteArray> kept = { "png", "jpeg", "jpg", "gif", "webp" };
 
 	QByteArray bytes;
 	QByteArray mime;
-	if (size.isValid() && !tooBig && kept.contains(format)
-	        && QFileInfo(path).size() <= DISPLAY_KEEP_ORIGINAL_BYTES)
+	if (size.isValid() && fits && kept.contains(format)
+	        && QFileInfo(path).size() <= DISPLAY_MAX_BYTES)
 	{
 		QFile file(path);
 		if (file.open(QIODevice::ReadOnly))
@@ -566,21 +634,30 @@ QString WikiMediaCache::displayData(const QString &hash, const QString &path)
 
 	if (bytes.isEmpty())
 	{
-		if (size.isValid() && tooBig)
-			reader.setScaledSize(size.scaled(box, Qt::KeepAspectRatio).expandedTo(QSize(1, 1)));
-		QImage image = reader.read();
+		const QImage image = readFitted(reader, DISPLAY_MAX_WIDTH, DISPLAY_MAX_HEIGHT);
 		if (image.isNull())
 			return QString();
-		/* formats which don't tell their size before reading */
-		if (image.width() > DISPLAY_MAX_WIDTH || image.height() > DISPLAY_MAX_HEIGHT)
-			image = image.scaled(DISPLAY_MAX_WIDTH, DISPLAY_MAX_HEIGHT, Qt::KeepAspectRatio, Qt::SmoothTransformation);
 
-		/* screenshots (PNG) stay PNG, JPEG would blur their text */
-		const bool png = image.hasAlphaChannel() || format == "png";
-		QBuffer buffer(&bytes);
-		buffer.open(QIODevice::WriteOnly);
-		if (!image.save(&buffer, png ? "PNG" : "JPG", 90))
-			return QString();
+		/* screenshots (PNG) stay PNG, JPEG would blur their text. Default
+		 * compression: a quality of 90 means nearly uncompressed for PNG */
+		const bool alpha = image.hasAlphaChannel();
+		bool png = alpha || format == "png";
+		if (png)
+		{
+			QBuffer buffer(&bytes);
+			buffer.open(QIODevice::WriteOnly);
+			if (!image.save(&buffer, "PNG"))
+				return QString();
+			png = alpha || bytes.size() <= DISPLAY_MAX_BYTES;
+		}
+		if (!png)
+		{
+			bytes.clear();
+			QBuffer buffer(&bytes);
+			buffer.open(QIODevice::WriteOnly);
+			if (!image.save(&buffer, "JPG", 90))
+				return QString();
+		}
 		mime = png ? "png" : "jpeg";
 	}
 

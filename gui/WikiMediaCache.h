@@ -46,9 +46,10 @@ class RsWikiSnapshot;
  * Images of wiki pages, shared over RetroShare's file transfer.
  *
  * A wiki page is one GXS message (about 199 KB at most), too small for many
- * embedded images. So an image added to a page is copied into the media cache
- * folder, which is shared (anonymous download and search), and the page only
- * gets a small preview linking to the file:
+ * embedded images. So an image added to a page is made smaller (at most
+ * 800x600 and about 200 KB) and stored in the media cache folder, which is
+ * shared (anonymous download and search), and the page only gets a small
+ * preview linking to the file:
  *
  *     [![alt](<data:image/jpeg;base64,PREVIEW>)](<retroshare://file?name=HASH.jpg&size=..&hash=HASH>)
  *
@@ -73,9 +74,9 @@ public:
 
 	QString cacheDir() const;
 
-	/* Copies the image into the cache (the file at filePath as it is, else the
-	 * image encoded) and returns the Markdown for the page: a preview linking
-	 * to the file. Empty on error. */
+	/* Stores the image (from the file at filePath, else the given one) in the
+	 * cache, resized for sharing, and returns the Markdown for the page: a
+	 * preview linking to the file. Empty on error. */
 	QString addImage(const QImage &image, const QString &filePath, const QString &alt,
 	                 const RsGxsGroupId &groupId);
 
@@ -138,7 +139,7 @@ private:
 	explicit WikiMediaCache(QObject *parent = nullptr);
 
 	void ensureShared();
-	/* stores the image (bytes as they are, else image encoded) and returns
+	/* stores the image (from bytes, else image) resized for sharing and returns
 	 * the page Markdown: preview linked to the file */
 	QString storeImage(QByteArray bytes, QString ext, const QImage &image, const QString &alt,
 	                   const RsGxsGroupId &groupId);

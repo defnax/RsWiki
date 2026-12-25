@@ -137,15 +137,16 @@ under *Options → Plugins*.
 A wiki page is one GXS message, limited to about 199 KB, which is not enough
 for many embedded images. So images are shared as files:
 
-- An image added to a page (toolbar, paste, drag and drop) is copied into the
-  media folder `<RetroShare account folder>/RsWiki/mediacache`, named after its
-  hash. The page only stores a small JPEG preview (up to 320×240, about
-  12 KB) that links to the file, so a page holds about 15 images: `[![alt](<data:image/jpeg;base64,…>)](<retroshare://file?…>)`.
+- An image added to a page (toolbar, paste, drag and drop) is resized to
+  800x600 and about 200 KB at most, without the metadata of photos, and stored
+  in the media folder `<RetroShare account folder>/RsWiki/mediacache`, named
+  after its hash. The original file is not shared. The page only stores a small
+  JPEG preview (up to 320×240, about 12 KB) that links to the file, so a page holds about 15 images: `[![alt](<data:image/jpeg;base64,…>)](<retroshare://file?…>)`.
 - The folder is shared automatically (anonymous download and search, not
   browsable), so friends and the network can download the images from you.
 - When a page is opened, its missing images are downloaded into the same
   folder, so every reader shares them too. The previews are replaced by the
-  full images as soon as they are there (shown up to 1200 px wide).
+  full images as soon as they are there (shown at 640x480 at most).
 - **Keep all images of this wiki** (wiki menu or My wikis context menu)
   mirrors a wiki: every image of every page is downloaded and kept.
 - A clean-up runs a few minutes after start and every 6 hours (or with
