@@ -28,6 +28,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
+#include <QImageIOHandler>
 #include <QImageReader>
 #include <QPainter>
 #include <QPointer>
@@ -63,8 +64,10 @@ const int PREVIEW_MAX_BYTES  = 9000;
 const int CONVERT_MIN_BASE64 = 2000;
 const int CONVERT_MAX_PREVIEW_CHARS = 16000;
 
-/* the full image shown in the page */
-const int DISPLAY_MAX_WIDTH = 1200;
+/* the full image shown in the page: bigger ones are made smaller to fit in
+ * this box (keeping their proportions), smaller ones keep their size */
+const int DISPLAY_MAX_WIDTH  = 640;
+const int DISPLAY_MAX_HEIGHT = 480;
 const qint64 DISPLAY_KEEP_ORIGINAL_BYTES = 3 * 1024 * 1024;
 
 /* never download bigger "images" for a page */
@@ -541,12 +544,18 @@ QString WikiMediaCache::displayData(const QString &hash, const QString &path)
 	const QSize size = reader.size();
 	const QByteArray format = reader.format().toLower();
 
+	/* size() is the stored size: a photo may be turned by 90 degrees (EXIF) */
+	QSize box(DISPLAY_MAX_WIDTH, DISPLAY_MAX_HEIGHT);
+	if (reader.transformation() & QImageIOHandler::TransformationRotate90)
+		box.transpose();
+	const bool tooBig = size.width() > box.width() || size.height() > box.height();
+
 	/* Markdown keeps data: images of these types only */
 	static const QList<QByteArray> kept = { "png", "jpeg", "jpg", "gif", "webp" };
 
 	QByteArray bytes;
 	QByteArray mime;
-	if (size.isValid() && size.width() <= DISPLAY_MAX_WIDTH && kept.contains(format)
+	if (size.isValid() && !tooBig && kept.contains(format)
 	        && QFileInfo(path).size() <= DISPLAY_KEEP_ORIGINAL_BYTES)
 	{
 		QFile file(path);
@@ -557,18 +566,22 @@ QString WikiMediaCache::displayData(const QString &hash, const QString &path)
 
 	if (bytes.isEmpty())
 	{
-		if (size.isValid() && size.width() > DISPLAY_MAX_WIDTH)
-			reader.setScaledSize(size.scaled(DISPLAY_MAX_WIDTH, size.height(), Qt::KeepAspectRatio));
-		const QImage image = reader.read();
+		if (size.isValid() && tooBig)
+			reader.setScaledSize(size.scaled(box, Qt::KeepAspectRatio).expandedTo(QSize(1, 1)));
+		QImage image = reader.read();
 		if (image.isNull())
 			return QString();
+		/* formats which don't tell their size before reading */
+		if (image.width() > DISPLAY_MAX_WIDTH || image.height() > DISPLAY_MAX_HEIGHT)
+			image = image.scaled(DISPLAY_MAX_WIDTH, DISPLAY_MAX_HEIGHT, Qt::KeepAspectRatio, Qt::SmoothTransformation);
 
-		const bool alpha = image.hasAlphaChannel();
+		/* screenshots (PNG) stay PNG, JPEG would blur their text */
+		const bool png = image.hasAlphaChannel() || format == "png";
 		QBuffer buffer(&bytes);
 		buffer.open(QIODevice::WriteOnly);
-		if (!image.save(&buffer, alpha ? "PNG" : "JPG", 90))
+		if (!image.save(&buffer, png ? "PNG" : "JPG", 90))
 			return QString();
-		mime = alpha ? "png" : "jpeg";
+		mime = png ? "png" : "jpeg";
 	}
 
 	const QString data = QStringLiteral("data:image/") + QString::fromLatin1(mime) + QStringLiteral(";base64,")
