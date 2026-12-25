@@ -179,22 +179,39 @@ RESOURCES += lang/RsWiki_lang.qrc
 # "lrelease RsWiki.pro" compiles them into the .qm files that
 # lang/RsWiki_lang.qrc builds into the plugin (as in RetroChess).
 TRANSLATIONS += \
+			lang/RsWiki_af.ts \
+			lang/RsWiki_ar.ts \
+			lang/RsWiki_bg.ts \
 			lang/RsWiki_ca_ES.ts \
 			lang/RsWiki_cs.ts \
+			lang/RsWiki_cy.ts \
 			lang/RsWiki_da.ts \
 			lang/RsWiki_de.ts \
 			lang/RsWiki_el.ts \
 			lang/RsWiki_en.ts \
 			lang/RsWiki_es.ts \
+			lang/RsWiki_et.ts \
 			lang/RsWiki_fi.ts \
 			lang/RsWiki_fr.ts \
+			lang/RsWiki_ga.ts \
+			lang/RsWiki_hr.ts \
 			lang/RsWiki_hu.ts \
 			lang/RsWiki_it.ts \
 			lang/RsWiki_ja_JP.ts \
 			lang/RsWiki_ko.ts \
+			lang/RsWiki_lt.ts \
+			lang/RsWiki_lv.ts \
+			lang/RsWiki_mt.ts \
+			lang/RsWiki_nb.ts \
 			lang/RsWiki_nl.ts \
 			lang/RsWiki_pl.ts \
+			lang/RsWiki_pt.ts \
+			lang/RsWiki_ro.ts \
 			lang/RsWiki_ru.ts \
+			lang/RsWiki_sk.ts \
+			lang/RsWiki_sl.ts \
+			lang/RsWiki_sr.ts \
 			lang/RsWiki_sv.ts \
 			lang/RsWiki_tr.ts \
-			lang/RsWiki_zh_CN.ts
+			lang/RsWiki_zh_CN.ts \
+			lang/RsWiki_zh_TW.ts

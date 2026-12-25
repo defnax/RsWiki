@@ -764,6 +764,11 @@
         <translation>Indlæs billedfil</translation>
     </message>
     <message>
+        <location filename="../gui/markdown/MarkdownTextEdit.cpp" line="728"/>
+        <source>Pictures</source>
+        <translation>Billeder</translation>
+    </message>
+    <message>
         <location filename="../gui/markdown/MarkdownTextEdit.cpp" line="777"/>
         <source>Nothing to preview</source>
         <translation>Intet at forhåndsvise</translation>
@@ -1208,6 +1213,11 @@ Administratoren tilføjer moderatorer i wikiindstillingerne. På administratoren
         <translation>Indholdet af de valgte ændringer kunne ikke hentes.</translation>
     </message>
     <message>
+        <location filename="../gui/WikiEditDialog.cpp" line="253"/>
+        <source>Modified</source>
+        <translation>Ændret</translation>
+    </message>
+    <message>
         <location filename="../gui/WikiEditDialog.cpp" line="275"/>
         <source>Older version / edit</source>
         <translation>Ældre version / ændring</translation>
@@ -1406,10 +1416,13 @@ Prøv igen senere.</translation>
         <source>Merge Complete</source>
         <translation>Fletning fuldført</translation>
     </message>
-    <message>
+    <message numerus="yes">
         <location filename="../gui/WikiEditDialog.cpp" line="1387"/>
-        <source>Content from %1 edit(s) has been merged. Review and submit.</source>
-        <translation>Indholdet fra %1 ændring(er) er flettet. Gennemgå og send.</translation>
+        <source>Content from %n edit(s) has been merged. Review and submit.</source>
+        <translation>
+            <numerusform>Indholdet fra %n ændring er flettet. Gennemgå og send.</numerusform>
+            <numerusform>Indholdet fra %n ændringer er flettet. Gennemgå og send.</numerusform>
+        </translation>
     </message>
     <message>
         <location filename="../gui/WikiEditDialog.cpp" line="1409"/>

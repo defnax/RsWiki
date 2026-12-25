@@ -764,6 +764,11 @@
         <translation>画像ファイルを読み込む</translation>
     </message>
     <message>
+        <location filename="../gui/markdown/MarkdownTextEdit.cpp" line="728"/>
+        <source>Pictures</source>
+        <translation>画像</translation>
+    </message>
+    <message>
         <location filename="../gui/markdown/MarkdownTextEdit.cpp" line="777"/>
         <source>Nothing to preview</source>
         <translation>プレビューする内容がありません</translation>
@@ -1199,6 +1204,11 @@ The administrator adds moderators in the wiki settings. On the administrator&apo
         <translation>選択した変更の内容を取得できませんでした。</translation>
     </message>
     <message>
+        <location filename="../gui/WikiEditDialog.cpp" line="253"/>
+        <source>Modified</source>
+        <translation>変更済み</translation>
+    </message>
+    <message>
         <location filename="../gui/WikiEditDialog.cpp" line="275"/>
         <source>Older version / edit</source>
         <translation>古い版 / 変更</translation>
@@ -1396,10 +1406,12 @@ Please try again later.</source>
         <source>Merge Complete</source>
         <translation>マージ完了</translation>
     </message>
-    <message>
+    <message numerus="yes">
         <location filename="../gui/WikiEditDialog.cpp" line="1387"/>
-        <source>Content from %1 edit(s) has been merged. Review and submit.</source>
-        <translation>%1 件の変更の内容をマージしました。確認して送信してください。</translation>
+        <source>Content from %n edit(s) has been merged. Review and submit.</source>
+        <translation>
+            <numerusform>%n 件の変更の内容をマージしました。確認して送信してください。</numerusform>
+        </translation>
     </message>
     <message>
         <location filename="../gui/WikiEditDialog.cpp" line="1409"/>

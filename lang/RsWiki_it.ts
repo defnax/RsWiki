@@ -764,6 +764,11 @@
         <translation>Carica file immagine</translation>
     </message>
     <message>
+        <location filename="../gui/markdown/MarkdownTextEdit.cpp" line="728"/>
+        <source>Pictures</source>
+        <translation>Immagini</translation>
+    </message>
+    <message>
         <location filename="../gui/markdown/MarkdownTextEdit.cpp" line="777"/>
         <source>Nothing to preview</source>
         <translation>Niente da mostrare in anteprima</translation>
@@ -1208,6 +1213,11 @@ L&apos;amministratore aggiunge i moderatori nelle impostazioni della wiki. Sul n
         <translation>Impossibile recuperare il contenuto delle modifiche selezionate.</translation>
     </message>
     <message>
+        <location filename="../gui/WikiEditDialog.cpp" line="253"/>
+        <source>Modified</source>
+        <translation>Modificato</translation>
+    </message>
+    <message>
         <location filename="../gui/WikiEditDialog.cpp" line="275"/>
         <source>Older version / edit</source>
         <translation>Versione precedente / modifica</translation>
@@ -1406,10 +1416,13 @@ Riprova più tardi.</translation>
         <source>Merge Complete</source>
         <translation>Unione completata</translation>
     </message>
-    <message>
+    <message numerus="yes">
         <location filename="../gui/WikiEditDialog.cpp" line="1387"/>
-        <source>Content from %1 edit(s) has been merged. Review and submit.</source>
-        <translation>Il contenuto di %1 modifica/e è stato unito. Controllalo e invialo.</translation>
+        <source>Content from %n edit(s) has been merged. Review and submit.</source>
+        <translation>
+            <numerusform>Il contenuto di %n modifica è stato unito. Controllalo e invialo.</numerusform>
+            <numerusform>Il contenuto di %n modifiche è stato unito. Controllalo e invialo.</numerusform>
+        </translation>
     </message>
     <message>
         <location filename="../gui/WikiEditDialog.cpp" line="1409"/>

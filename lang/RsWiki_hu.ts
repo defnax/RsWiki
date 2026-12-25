@@ -764,6 +764,11 @@
         <translation>Képfájl betöltése</translation>
     </message>
     <message>
+        <location filename="../gui/markdown/MarkdownTextEdit.cpp" line="728"/>
+        <source>Pictures</source>
+        <translation>Képek</translation>
+    </message>
+    <message>
         <location filename="../gui/markdown/MarkdownTextEdit.cpp" line="777"/>
         <source>Nothing to preview</source>
         <translation>Nincs mit előnézetben mutatni</translation>
@@ -1199,6 +1204,11 @@ Az adminisztrátor a wiki beállításaiban ad hozzá moderátorokat. Az adminis
         <translation>Nem sikerült lekérni a kiválasztott módosítások tartalmát.</translation>
     </message>
     <message>
+        <location filename="../gui/WikiEditDialog.cpp" line="253"/>
+        <source>Modified</source>
+        <translation>Módosítva</translation>
+    </message>
+    <message>
         <location filename="../gui/WikiEditDialog.cpp" line="275"/>
         <source>Older version / edit</source>
         <translation>Régebbi verzió / módosítás</translation>
@@ -1396,10 +1406,12 @@ Próbáld újra később.</translation>
         <source>Merge Complete</source>
         <translation>Az egyesítés kész</translation>
     </message>
-    <message>
+    <message numerus="yes">
         <location filename="../gui/WikiEditDialog.cpp" line="1387"/>
-        <source>Content from %1 edit(s) has been merged. Review and submit.</source>
-        <translation>%1 módosítás tartalma egyesítve. Ellenőrizd, és küldd el.</translation>
+        <source>Content from %n edit(s) has been merged. Review and submit.</source>
+        <translation>
+            <numerusform>%n módosítás tartalma egyesítve. Ellenőrizd, és küldd el.</numerusform>
+        </translation>
     </message>
     <message>
         <location filename="../gui/WikiEditDialog.cpp" line="1409"/>

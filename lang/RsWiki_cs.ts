@@ -764,6 +764,11 @@
         <translation>Načíst soubor obrázku</translation>
     </message>
     <message>
+        <location filename="../gui/markdown/MarkdownTextEdit.cpp" line="728"/>
+        <source>Pictures</source>
+        <translation>Obrázky</translation>
+    </message>
+    <message>
         <location filename="../gui/markdown/MarkdownTextEdit.cpp" line="777"/>
         <source>Nothing to preview</source>
         <translation>Není co zobrazit</translation>
@@ -1217,6 +1222,11 @@ Správce přidává moderátory v nastavení wiki. Na vlastním uzlu správce ta
         <translation>Obsah vybraných změn nebylo možné načíst.</translation>
     </message>
     <message>
+        <location filename="../gui/WikiEditDialog.cpp" line="253"/>
+        <source>Modified</source>
+        <translation>Změněno</translation>
+    </message>
+    <message>
         <location filename="../gui/WikiEditDialog.cpp" line="275"/>
         <source>Older version / edit</source>
         <translation>Starší verze / změna</translation>
@@ -1416,10 +1426,14 @@ Zkuste to prosím později.</translation>
         <source>Merge Complete</source>
         <translation>Sloučení dokončeno</translation>
     </message>
-    <message>
+    <message numerus="yes">
         <location filename="../gui/WikiEditDialog.cpp" line="1387"/>
-        <source>Content from %1 edit(s) has been merged. Review and submit.</source>
-        <translation>Obsah změn (%1) byl sloučen. Zkontrolujte jej a odešlete.</translation>
+        <source>Content from %n edit(s) has been merged. Review and submit.</source>
+        <translation>
+            <numerusform>Obsah %n změny byl sloučen. Zkontrolujte jej a odešlete.</numerusform>
+            <numerusform>Obsah %n změn byl sloučen. Zkontrolujte jej a odešlete.</numerusform>
+            <numerusform>Obsah %n změn byl sloučen. Zkontrolujte jej a odešlete.</numerusform>
+        </translation>
     </message>
     <message>
         <location filename="../gui/WikiEditDialog.cpp" line="1409"/>

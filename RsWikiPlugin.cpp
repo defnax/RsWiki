@@ -258,8 +258,9 @@ QDialog *RsWikiPlugin::qt_about_page() const
 
 QTranslator *RsWikiPlugin::qt_translator(QApplication * /*app*/, const QString& languageCode, const QString& externalDir) const
 {
-	/* The texts are written in English */
-	if (languageCode.isEmpty() || languageCode == "en")
+	/* The texts are written in English, RsWiki_en.qm only has the plural
+	 * forms ("1 page" / "2 pages" instead of "%n page(s)"). */
+	if (languageCode.isEmpty())
 		return nullptr;
 
 	/* An RsWiki_<language>.qm in RetroShare's translation folder wins over

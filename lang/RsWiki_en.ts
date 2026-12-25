@@ -764,6 +764,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../gui/markdown/MarkdownTextEdit.cpp" line="728"/>
+        <source>Pictures</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../gui/markdown/MarkdownTextEdit.cpp" line="777"/>
         <source>Nothing to preview</source>
         <translation type="unfinished"></translation>
@@ -884,9 +889,9 @@
     <message numerus="yes">
         <location filename="../gui/WikiDialog.cpp" line="949"/>
         <source>%n edit proposal(s) waiting for your review: %1</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n edit proposal waiting for your review: %1</numerusform>
+            <numerusform>%n edit proposals waiting for your review: %1</numerusform>
         </translation>
     </message>
     <message>
@@ -897,17 +902,17 @@
     <message numerus="yes">
         <location filename="../gui/WikiDialog.cpp" line="1120"/>
         <source>%n unread page(s)</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n unread page</numerusform>
+            <numerusform>%n unread pages</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <location filename="../gui/WikiDialog.cpp" line="1123"/>
         <source>%n edit proposal(s) waiting for your review</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n edit proposal waiting for your review</numerusform>
+            <numerusform>%n edit proposals waiting for your review</numerusform>
         </translation>
     </message>
     <message>
@@ -918,9 +923,9 @@
     <message numerus="yes">
         <location filename="../gui/WikiDialog.cpp" line="1185"/>
         <source>%n new comment(s) or edit proposal(s)</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n new comment or edit proposal</numerusform>
+            <numerusform>%n new comments or edit proposals</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -928,9 +933,9 @@
         <location filename="../gui/WikiDialog.cpp" line="1410"/>
         <location filename="../gui/WikiDialog.cpp" line="1547"/>
         <source>%n edit proposal(s) waiting for review</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n edit proposal waiting for review</numerusform>
+            <numerusform>%n edit proposals waiting for review</numerusform>
         </translation>
     </message>
     <message>
@@ -992,17 +997,17 @@
     <message numerus="yes">
         <location filename="../gui/WikiDialog.cpp" line="1505"/>
         <source>%n page(s)</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n page</numerusform>
+            <numerusform>%n pages</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <location filename="../gui/WikiDialog.cpp" line="1506"/>
         <source>%n subscriber(s)</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n subscriber</numerusform>
+            <numerusform>%n subscribers</numerusform>
         </translation>
     </message>
     <message>
@@ -1071,17 +1076,17 @@
     <message numerus="yes">
         <location filename="../gui/WikiDialog.cpp" line="1856"/>
         <source>%n edit proposal(s) waiting for your review.</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n edit proposal waiting for your review.</numerusform>
+            <numerusform>%n edit proposals waiting for your review.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <location filename="../gui/WikiDialog.cpp" line="1857"/>
         <source>%n edit proposal(s) waiting for a moderator&apos;s review.</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n edit proposal waiting for a moderator&apos;s review.</numerusform>
+            <numerusform>%n edit proposals waiting for a moderator&apos;s review.</numerusform>
         </translation>
     </message>
     <message>
@@ -1206,6 +1211,11 @@ The administrator adds moderators in the wiki settings. On the administrator&apo
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../gui/WikiEditDialog.cpp" line="253"/>
+        <source>Modified</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../gui/WikiEditDialog.cpp" line="275"/>
         <source>Older version / edit</source>
         <translation type="unfinished"></translation>
@@ -1240,9 +1250,9 @@ The administrator adds moderators in the wiki settings. On the administrator&apo
     <message numerus="yes">
         <location filename="../gui/WikiEditDialog.cpp" line="588"/>
         <source>Modified (%n image(s) moved to shared files)</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Modified (%n image moved to shared files)</numerusform>
+            <numerusform>Modified (%n images moved to shared files)</numerusform>
         </translation>
     </message>
     <message>
@@ -1394,10 +1404,13 @@ Please try again later.</source>
         <source>Merge Complete</source>
         <translation type="unfinished"></translation>
     </message>
-    <message>
+    <message numerus="yes">
         <location filename="../gui/WikiEditDialog.cpp" line="1387"/>
-        <source>Content from %1 edit(s) has been merged. Review and submit.</source>
-        <translation type="unfinished"></translation>
+        <source>Content from %n edit(s) has been merged. Review and submit.</source>
+        <translation>
+            <numerusform>Content from %n edit has been merged. Review and submit.</numerusform>
+            <numerusform>Content from %n edits has been merged. Review and submit.</numerusform>
+        </translation>
     </message>
     <message>
         <location filename="../gui/WikiEditDialog.cpp" line="1409"/>
@@ -1533,9 +1546,9 @@ Please try again later.</source>
     <message numerus="yes">
         <location filename="../gui/WikiMediaDialog.cpp" line="52"/>
         <source>%1 in %n image(s)</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%1 in %n image</numerusform>
+            <numerusform>%1 in %n images</numerusform>
         </translation>
     </message>
     <message>
@@ -1546,9 +1559,9 @@ Please try again later.</source>
     <message numerus="yes">
         <location filename="../gui/WikiMediaDialog.cpp" line="71"/>
         <source>%n image(s) removed.</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n image removed.</numerusform>
+            <numerusform>%n images removed.</numerusform>
         </translation>
     </message>
 </context>
@@ -1565,17 +1578,17 @@ Please try again later.</source>
     <message numerus="yes">
         <location filename="../gui/WikiSpaceCard.cpp" line="40"/>
         <source>%n page(s)</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n page</numerusform>
+            <numerusform>%n pages</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <location filename="../gui/WikiSpaceCard.cpp" line="41"/>
         <source>%n subscriber(s)</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n subscriber</numerusform>
+            <numerusform>%n subscribers</numerusform>
         </translation>
     </message>
 </context>

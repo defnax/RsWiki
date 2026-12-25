@@ -764,6 +764,11 @@
         <translation>Carrega un fitxer d&apos;imatge</translation>
     </message>
     <message>
+        <location filename="../gui/markdown/MarkdownTextEdit.cpp" line="728"/>
+        <source>Pictures</source>
+        <translation>Imatges</translation>
+    </message>
+    <message>
         <location filename="../gui/markdown/MarkdownTextEdit.cpp" line="777"/>
         <source>Nothing to preview</source>
         <translation>No hi ha res a previsualitzar</translation>
@@ -1208,6 +1213,11 @@ L&apos;administrador afegeix moderadors a la configuració del wiki. Al node de 
         <translation>No s&apos;ha pogut obtenir el contingut dels canvis seleccionats.</translation>
     </message>
     <message>
+        <location filename="../gui/WikiEditDialog.cpp" line="253"/>
+        <source>Modified</source>
+        <translation>Modificat</translation>
+    </message>
+    <message>
         <location filename="../gui/WikiEditDialog.cpp" line="275"/>
         <source>Older version / edit</source>
         <translation>Versió anterior / canvi</translation>
@@ -1406,10 +1416,13 @@ Torna-ho a provar més tard.</translation>
         <source>Merge Complete</source>
         <translation>Combinació completada</translation>
     </message>
-    <message>
+    <message numerus="yes">
         <location filename="../gui/WikiEditDialog.cpp" line="1387"/>
-        <source>Content from %1 edit(s) has been merged. Review and submit.</source>
-        <translation>S&apos;ha combinat el contingut de %1 canvi(s). Revisa&apos;l i envia&apos;l.</translation>
+        <source>Content from %n edit(s) has been merged. Review and submit.</source>
+        <translation>
+            <numerusform>S&apos;ha combinat el contingut de %n canvi. Revisa&apos;l i envia&apos;l.</numerusform>
+            <numerusform>S&apos;ha combinat el contingut de %n canvis. Revisa&apos;l i envia&apos;l.</numerusform>
+        </translation>
     </message>
     <message>
         <location filename="../gui/WikiEditDialog.cpp" line="1409"/>

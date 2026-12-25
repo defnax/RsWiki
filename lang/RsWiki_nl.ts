@@ -764,6 +764,11 @@
         <translation>Afbeeldingsbestand laden</translation>
     </message>
     <message>
+        <location filename="../gui/markdown/MarkdownTextEdit.cpp" line="728"/>
+        <source>Pictures</source>
+        <translation>Afbeeldingen</translation>
+    </message>
+    <message>
         <location filename="../gui/markdown/MarkdownTextEdit.cpp" line="777"/>
         <source>Nothing to preview</source>
         <translation>Niets om te tonen</translation>
@@ -1208,6 +1213,11 @@ De beheerder voegt moderators toe in de wiki-instellingen. Voeg op de eigen node
         <translation>De inhoud van de geselecteerde wijzigingen kon niet worden opgehaald.</translation>
     </message>
     <message>
+        <location filename="../gui/WikiEditDialog.cpp" line="253"/>
+        <source>Modified</source>
+        <translation>Gewijzigd</translation>
+    </message>
+    <message>
         <location filename="../gui/WikiEditDialog.cpp" line="275"/>
         <source>Older version / edit</source>
         <translation>Oudere versie / wijziging</translation>
@@ -1406,10 +1416,13 @@ Probeer het later opnieuw.</translation>
         <source>Merge Complete</source>
         <translation>Samenvoegen voltooid</translation>
     </message>
-    <message>
+    <message numerus="yes">
         <location filename="../gui/WikiEditDialog.cpp" line="1387"/>
-        <source>Content from %1 edit(s) has been merged. Review and submit.</source>
-        <translation>De inhoud van %1 wijziging(en) is samengevoegd. Controleer en verstuur.</translation>
+        <source>Content from %n edit(s) has been merged. Review and submit.</source>
+        <translation>
+            <numerusform>De inhoud van %n wijziging is samengevoegd. Controleer en verstuur.</numerusform>
+            <numerusform>De inhoud van %n wijzigingen is samengevoegd. Controleer en verstuur.</numerusform>
+        </translation>
     </message>
     <message>
         <location filename="../gui/WikiEditDialog.cpp" line="1409"/>

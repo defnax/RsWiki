@@ -764,6 +764,11 @@
         <translation>Cargar archivo de imagen</translation>
     </message>
     <message>
+        <location filename="../gui/markdown/MarkdownTextEdit.cpp" line="728"/>
+        <source>Pictures</source>
+        <translation>Imágenes</translation>
+    </message>
+    <message>
         <location filename="../gui/markdown/MarkdownTextEdit.cpp" line="777"/>
         <source>Nothing to preview</source>
         <translation>Nada que previsualizar</translation>
@@ -1208,6 +1213,11 @@ El administrador añade moderadores en los ajustes de la wiki. En el propio nodo
         <translation>No se pudo obtener el contenido de los cambios seleccionados.</translation>
     </message>
     <message>
+        <location filename="../gui/WikiEditDialog.cpp" line="253"/>
+        <source>Modified</source>
+        <translation>Modificado</translation>
+    </message>
+    <message>
         <location filename="../gui/WikiEditDialog.cpp" line="275"/>
         <source>Older version / edit</source>
         <translation>Versión anterior / cambio</translation>
@@ -1406,10 +1416,13 @@ Inténtalo de nuevo más tarde.</translation>
         <source>Merge Complete</source>
         <translation>Combinación completada</translation>
     </message>
-    <message>
+    <message numerus="yes">
         <location filename="../gui/WikiEditDialog.cpp" line="1387"/>
-        <source>Content from %1 edit(s) has been merged. Review and submit.</source>
-        <translation>Se ha combinado el contenido de %1 cambio(s). Revísalo y envíalo.</translation>
+        <source>Content from %n edit(s) has been merged. Review and submit.</source>
+        <translation>
+            <numerusform>Se ha combinado el contenido de %n cambio. Revísalo y envíalo.</numerusform>
+            <numerusform>Se ha combinado el contenido de %n cambios. Revísalo y envíalo.</numerusform>
+        </translation>
     </message>
     <message>
         <location filename="../gui/WikiEditDialog.cpp" line="1409"/>

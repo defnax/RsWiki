@@ -764,6 +764,11 @@
         <translation>加载图片文件</translation>
     </message>
     <message>
+        <location filename="../gui/markdown/MarkdownTextEdit.cpp" line="728"/>
+        <source>Pictures</source>
+        <translation>图片</translation>
+    </message>
+    <message>
         <location filename="../gui/markdown/MarkdownTextEdit.cpp" line="777"/>
         <source>Nothing to preview</source>
         <translation>没有可预览的内容</translation>
@@ -1199,6 +1204,11 @@ The administrator adds moderators in the wiki settings. On the administrator&apo
         <translation>无法获取所选修改的内容。</translation>
     </message>
     <message>
+        <location filename="../gui/WikiEditDialog.cpp" line="253"/>
+        <source>Modified</source>
+        <translation>已修改</translation>
+    </message>
+    <message>
         <location filename="../gui/WikiEditDialog.cpp" line="275"/>
         <source>Older version / edit</source>
         <translation>旧版本 / 修改</translation>
@@ -1396,10 +1406,12 @@ Please try again later.</source>
         <source>Merge Complete</source>
         <translation>合并完成</translation>
     </message>
-    <message>
+    <message numerus="yes">
         <location filename="../gui/WikiEditDialog.cpp" line="1387"/>
-        <source>Content from %1 edit(s) has been merged. Review and submit.</source>
-        <translation>已合并 %1 个修改的内容。请检查后提交。</translation>
+        <source>Content from %n edit(s) has been merged. Review and submit.</source>
+        <translation>
+            <numerusform>已合并 %n 个修改的内容。请检查后提交。</numerusform>
+        </translation>
     </message>
     <message>
         <location filename="../gui/WikiEditDialog.cpp" line="1409"/>

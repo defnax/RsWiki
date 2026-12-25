@@ -764,6 +764,11 @@
         <translation>Läs in bildfil</translation>
     </message>
     <message>
+        <location filename="../gui/markdown/MarkdownTextEdit.cpp" line="728"/>
+        <source>Pictures</source>
+        <translation>Bilder</translation>
+    </message>
+    <message>
         <location filename="../gui/markdown/MarkdownTextEdit.cpp" line="777"/>
         <source>Nothing to preview</source>
         <translation>Inget att förhandsgranska</translation>
@@ -1208,6 +1213,11 @@ Administratören lägger till moderatorer i wikiinställningarna. På administra
         <translation>Innehållet i de valda ändringarna kunde inte hämtas.</translation>
     </message>
     <message>
+        <location filename="../gui/WikiEditDialog.cpp" line="253"/>
+        <source>Modified</source>
+        <translation>Ändrad</translation>
+    </message>
+    <message>
         <location filename="../gui/WikiEditDialog.cpp" line="275"/>
         <source>Older version / edit</source>
         <translation>Äldre version / ändring</translation>
@@ -1406,10 +1416,13 @@ Försök igen senare.</translation>
         <source>Merge Complete</source>
         <translation>Sammanslagningen är klar</translation>
     </message>
-    <message>
+    <message numerus="yes">
         <location filename="../gui/WikiEditDialog.cpp" line="1387"/>
-        <source>Content from %1 edit(s) has been merged. Review and submit.</source>
-        <translation>Innehållet från %1 ändring(ar) har slagits samman. Granska och skicka.</translation>
+        <source>Content from %n edit(s) has been merged. Review and submit.</source>
+        <translation>
+            <numerusform>Innehållet från %n ändring har slagits samman. Granska och skicka.</numerusform>
+            <numerusform>Innehållet från %n ändringar har slagits samman. Granska och skicka.</numerusform>
+        </translation>
     </message>
     <message>
         <location filename="../gui/WikiEditDialog.cpp" line="1409"/>

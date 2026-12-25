@@ -250,7 +250,7 @@ void WikiEditDialog::textChanged()
 	mTextChanged = true;
 	ui.pushButton_Revert->setEnabled(true);
 	ui.postButton->setEnabled(ui.textEdit->isTextSizeOk());
-	ui.label_Status->setText("Modified");
+	ui.label_Status->setText(tr("Modified"));
 
 	// Disable Selection in Edit History.
 	ui.treeWidget_History->setSelectionMode(QAbstractItemView::NoSelection);
@@ -1385,8 +1385,8 @@ void WikiEditDialog::performMerge(
 	          << " edits" << std::endl;
 
 	QMessageBox::information(this, tr("Merge Complete"),
-		tr("Content from %1 edit(s) has been merged. Review and submit.")
-			.arg(sortedEdits.size()));
+		tr("Content from %n edit(s) has been merged. Review and submit.",
+			"", int(sortedEdits.size())));
 }
 
 rstime_t WikiEditDialog::getEditTimestamp(const RsGxsMessageId &msgId) const

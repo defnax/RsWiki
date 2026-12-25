@@ -764,6 +764,11 @@
         <translation>Загрузить файл изображения</translation>
     </message>
     <message>
+        <location filename="../gui/markdown/MarkdownTextEdit.cpp" line="728"/>
+        <source>Pictures</source>
+        <translation>Изображения</translation>
+    </message>
+    <message>
         <location filename="../gui/markdown/MarkdownTextEdit.cpp" line="777"/>
         <source>Nothing to preview</source>
         <translation>Нечего показывать</translation>
@@ -1217,6 +1222,11 @@ The administrator adds moderators in the wiki settings. On the administrator&apo
         <translation>Не удалось получить содержимое выбранных правок.</translation>
     </message>
     <message>
+        <location filename="../gui/WikiEditDialog.cpp" line="253"/>
+        <source>Modified</source>
+        <translation>Изменено</translation>
+    </message>
+    <message>
         <location filename="../gui/WikiEditDialog.cpp" line="275"/>
         <source>Older version / edit</source>
         <translation>Старая версия / правка</translation>
@@ -1416,10 +1426,14 @@ Please try again later.</source>
         <source>Merge Complete</source>
         <translation>Слияние завершено</translation>
     </message>
-    <message>
+    <message numerus="yes">
         <location filename="../gui/WikiEditDialog.cpp" line="1387"/>
-        <source>Content from %1 edit(s) has been merged. Review and submit.</source>
-        <translation>Содержимое правок (%1) объединено. Проверьте и отправьте.</translation>
+        <source>Content from %n edit(s) has been merged. Review and submit.</source>
+        <translation>
+            <numerusform>Содержимое %n правки объединено. Проверьте и отправьте.</numerusform>
+            <numerusform>Содержимое %n правок объединено. Проверьте и отправьте.</numerusform>
+            <numerusform>Содержимое %n правок объединено. Проверьте и отправьте.</numerusform>
+        </translation>
     </message>
     <message>
         <location filename="../gui/WikiEditDialog.cpp" line="1409"/>

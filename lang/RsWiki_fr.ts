@@ -764,6 +764,11 @@
         <translation>Charger un fichier image</translation>
     </message>
     <message>
+        <location filename="../gui/markdown/MarkdownTextEdit.cpp" line="728"/>
+        <source>Pictures</source>
+        <translation>Images</translation>
+    </message>
+    <message>
         <location filename="../gui/markdown/MarkdownTextEdit.cpp" line="777"/>
         <source>Nothing to preview</source>
         <translation>Rien à prévisualiser</translation>
@@ -1208,6 +1213,11 @@ L&apos;administrateur ajoute les modérateurs dans les paramètres du wiki. Sur 
         <translation>Impossible de récupérer le contenu des modifications sélectionnées.</translation>
     </message>
     <message>
+        <location filename="../gui/WikiEditDialog.cpp" line="253"/>
+        <source>Modified</source>
+        <translation>Modifié</translation>
+    </message>
+    <message>
         <location filename="../gui/WikiEditDialog.cpp" line="275"/>
         <source>Older version / edit</source>
         <translation>Ancienne version / modification</translation>
@@ -1406,10 +1416,13 @@ Veuillez réessayer plus tard.</translation>
         <source>Merge Complete</source>
         <translation>Fusion terminée</translation>
     </message>
-    <message>
+    <message numerus="yes">
         <location filename="../gui/WikiEditDialog.cpp" line="1387"/>
-        <source>Content from %1 edit(s) has been merged. Review and submit.</source>
-        <translation>Le contenu de %1 modification(s) a été fusionné. Relisez-le et envoyez-le.</translation>
+        <source>Content from %n edit(s) has been merged. Review and submit.</source>
+        <translation>
+            <numerusform>Le contenu de %n modification a été fusionné. Relisez-le et envoyez-le.</numerusform>
+            <numerusform>Le contenu de %n modifications a été fusionné. Relisez-le et envoyez-le.</numerusform>
+        </translation>
     </message>
     <message>
         <location filename="../gui/WikiEditDialog.cpp" line="1409"/>

@@ -764,6 +764,11 @@
         <translation>Bilddatei laden</translation>
     </message>
     <message>
+        <location filename="../gui/markdown/MarkdownTextEdit.cpp" line="728"/>
+        <source>Pictures</source>
+        <translation>Bilder</translation>
+    </message>
+    <message>
         <location filename="../gui/markdown/MarkdownTextEdit.cpp" line="777"/>
         <source>Nothing to preview</source>
         <translation>Nichts für die Vorschau</translation>
@@ -1208,6 +1213,11 @@ Der Administrator fügt Moderatoren in den Wiki-Einstellungen hinzu. Auf dem eig
         <translation>Der Inhalt der gewählten Änderungen konnte nicht geladen werden.</translation>
     </message>
     <message>
+        <location filename="../gui/WikiEditDialog.cpp" line="253"/>
+        <source>Modified</source>
+        <translation>Geändert</translation>
+    </message>
+    <message>
         <location filename="../gui/WikiEditDialog.cpp" line="275"/>
         <source>Older version / edit</source>
         <translation>Ältere Version / Änderung</translation>
@@ -1406,10 +1416,13 @@ Bitte versuche es später noch einmal.</translation>
         <source>Merge Complete</source>
         <translation>Zusammenführen abgeschlossen</translation>
     </message>
-    <message>
+    <message numerus="yes">
         <location filename="../gui/WikiEditDialog.cpp" line="1387"/>
-        <source>Content from %1 edit(s) has been merged. Review and submit.</source>
-        <translation>Der Inhalt aus %1 Änderung(en) wurde zusammengeführt. Prüfe ihn und sende ihn.</translation>
+        <source>Content from %n edit(s) has been merged. Review and submit.</source>
+        <translation>
+            <numerusform>Der Inhalt aus %n Änderung wurde zusammengeführt. Prüfe ihn und sende ihn.</numerusform>
+            <numerusform>Der Inhalt aus %n Änderungen wurde zusammengeführt. Prüfe ihn und sende ihn.</numerusform>
+        </translation>
     </message>
     <message>
         <location filename="../gui/WikiEditDialog.cpp" line="1409"/>

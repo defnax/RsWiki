@@ -764,6 +764,11 @@
         <translation>이미지 파일 불러오기</translation>
     </message>
     <message>
+        <location filename="../gui/markdown/MarkdownTextEdit.cpp" line="728"/>
+        <source>Pictures</source>
+        <translation>이미지</translation>
+    </message>
+    <message>
         <location filename="../gui/markdown/MarkdownTextEdit.cpp" line="777"/>
         <source>Nothing to preview</source>
         <translation>미리 볼 내용이 없습니다</translation>
@@ -1199,6 +1204,11 @@ The administrator adds moderators in the wiki settings. On the administrator&apo
         <translation>선택한 변경 사항의 내용을 가져오지 못했습니다.</translation>
     </message>
     <message>
+        <location filename="../gui/WikiEditDialog.cpp" line="253"/>
+        <source>Modified</source>
+        <translation>수정됨</translation>
+    </message>
+    <message>
         <location filename="../gui/WikiEditDialog.cpp" line="275"/>
         <source>Older version / edit</source>
         <translation>이전 버전 / 변경</translation>
@@ -1396,10 +1406,12 @@ Please try again later.</source>
         <source>Merge Complete</source>
         <translation>병합 완료</translation>
     </message>
-    <message>
+    <message numerus="yes">
         <location filename="../gui/WikiEditDialog.cpp" line="1387"/>
-        <source>Content from %1 edit(s) has been merged. Review and submit.</source>
-        <translation>변경 %1개의 내용을 병합했습니다. 확인한 뒤 보내세요.</translation>
+        <source>Content from %n edit(s) has been merged. Review and submit.</source>
+        <translation>
+            <numerusform>변경 %n개의 내용을 병합했습니다. 확인한 뒤 보내세요.</numerusform>
+        </translation>
     </message>
     <message>
         <location filename="../gui/WikiEditDialog.cpp" line="1409"/>

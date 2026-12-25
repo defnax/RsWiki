@@ -764,6 +764,11 @@
         <translation>Wczytaj plik obrazu</translation>
     </message>
     <message>
+        <location filename="../gui/markdown/MarkdownTextEdit.cpp" line="728"/>
+        <source>Pictures</source>
+        <translation>Obrazy</translation>
+    </message>
+    <message>
         <location filename="../gui/markdown/MarkdownTextEdit.cpp" line="777"/>
         <source>Nothing to preview</source>
         <translation>Nic do podglądu</translation>
@@ -1217,6 +1222,11 @@ Administrator dodaje moderatorów w ustawieniach wiki. Na węźle administratora
         <translation>Nie udało się pobrać treści wybranych zmian.</translation>
     </message>
     <message>
+        <location filename="../gui/WikiEditDialog.cpp" line="253"/>
+        <source>Modified</source>
+        <translation>Zmieniono</translation>
+    </message>
+    <message>
         <location filename="../gui/WikiEditDialog.cpp" line="275"/>
         <source>Older version / edit</source>
         <translation>Starsza wersja / zmiana</translation>
@@ -1416,10 +1426,14 @@ Spróbuj ponownie później.</translation>
         <source>Merge Complete</source>
         <translation>Scalanie zakończone</translation>
     </message>
-    <message>
+    <message numerus="yes">
         <location filename="../gui/WikiEditDialog.cpp" line="1387"/>
-        <source>Content from %1 edit(s) has been merged. Review and submit.</source>
-        <translation>Scalono treść zmian (%1). Sprawdź ją i wyślij.</translation>
+        <source>Content from %n edit(s) has been merged. Review and submit.</source>
+        <translation>
+            <numerusform>Scalono treść %n zmiany. Sprawdź ją i wyślij.</numerusform>
+            <numerusform>Scalono treść %n zmian. Sprawdź ją i wyślij.</numerusform>
+            <numerusform>Scalono treść %n zmian. Sprawdź ją i wyślij.</numerusform>
+        </translation>
     </message>
     <message>
         <location filename="../gui/WikiEditDialog.cpp" line="1409"/>

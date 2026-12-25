@@ -725,7 +725,7 @@ void MarkdownTextEdit::insertImage()
 {
 	QString file;
 	if (!misc::getOpenFileName(window(), RshareSettings::LASTDIR_IMAGES, tr("Load Picture File"),
-	                           "Pictures (*.png *.xpm *.jpg *.jpeg *.gif *.webp)", file))
+	                           tr("Pictures") + " (*.png *.xpm *.jpg *.jpeg *.gif *.webp)", file))
 		return;
 
 	const QString markdown = mEditor->imageMarkdown(QImage(), file, QFileInfo(file).completeBaseName());
